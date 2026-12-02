@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestão de Microcrédito</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<style id="own-style">
+/* VOICE: calmo, administrativo, de confiança — um livro de contas bem arrumado
+   IDEA: o caderno de registo do agente de crédito, passado a limpo
+   PICTURE: a própria ferramenta — números grandes, tabelas exactas, barras de progresso
+   COLOUR and TYPE: branco, preto, cinza-betão; amarelo só no separador activo; vermelho só para atrasos. Hanken Grotesk
+   LAYOUT: menu lateral fixo, área de trabalho à direita; no telemóvel o menu passa a faixa horizontal */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141413);--ink:light-dark(#121212,#ecece8);--mut:light-dark(#66665f,#a3a39c);--pl:light-dark(#f2f2ef,#1f1f1d);--ln:light-dark(#dcdcd6,#34342f);--ac:#ffe600;--red:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1e6b3c,#86d6a2);--inv:light-dark(#121212,#ecece8);--invt:light-dark(#fff,#141413)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{border-right:1px solid var(--ln);padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
+.brand{font-weight:700;font-size:19px;line-height:1.2;padding:0 10px}.brand small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+nav.menu{display:flex;flex-direction:column;gap:2px}
+nav.menu a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500;min-height:42px;white-space:nowrap}
+nav.menu a:hover{background:var(--pl)}
+nav.menu a.on{background:var(--ac);color:#121212;font-weight:700}
+.bdg{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:1px 8px;font-weight:700}
+.who{margin-top:auto;padding:10px;border-top:1px solid var(--ln);font-size:14px}.who label{color:var(--mut);font-size:13px}
+.who select{width:100%;margin-top:4px}
+#sync{font-size:13px;color:var(--mut);margin-top:6px}
+#me b{display:block;font-weight:600}#me span{font-size:13px;color:var(--mut)}.who .btn{margin-top:8px;width:100%}
+[hidden]{display:none!important}body.busy{cursor:progress}body.busy .btn{opacity:.6;pointer-events:none}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:var(--pl)}
+.gbox{background:var(--bg);border:1px solid var(--ln);border-radius:12px;width:min(420px,100%);padding:30px clamp(20px,5vw,34px)}
+.gbox h1{font-size:28px;margin-bottom:4px}.gbox form{display:grid;gap:12px;margin-top:18px}.gbox label{font-size:13.5px;font-weight:600;display:block;margin-bottom:4px}
+.gbox .btn{width:100%}.glinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14.5px}
+.glinks a{color:var(--ink);text-underline-offset:3px;cursor:pointer}.gmsg{font-size:14.5px;margin:12px 0 0;padding:10px 12px;border-radius:6px;background:var(--pl)}.gmsg.e{color:var(--red)}
+.gbar{height:6px;background:var(--ac);border-radius:3px;width:64px;margin-bottom:22px}
+main{padding:clamp(20px,3vw,40px) max(3vw,16px) 64px;max-width:1240px;width:100%}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:20px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0 0 22px}
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:22px}.head .sub{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:8px;overflow:hidden;margin-bottom:28px}
+.kpi{background:var(--bg);padding:16px 18px}.kpi b{display:block;font-size:clamp(20px,2.2vw,26px);line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi>span{font-size:13px;color:var(--mut)}.kpi bmain a:not(.btn),.md a:not(.btn){color:var(--ink);text-underline-offset:3px}.red{color:var(--red)}.kpi em{font-style:normal;font-size:13px;display:block;margin-top:2px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.card{border:1px solid var(--ln);border-radius:8px;padding:18px;margin-bottom:28px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tools input[type=search]{flex:1 1 220px}
+input,select,textarea{background:var(--bg);border:1px solid var(--ln);border-radius:6px;padding:9px 11px;font-size:16px;min-height:44px;width:100%}
+textarea{min-height:90px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--inv);background:var(--inv);color:var(--invt);font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap;font-size:15px}
+.btn.g{background:transparent;color:var(--ink);border-color:var(--ln)}.btn.g:hover{border-color:var(--ink)}
+.btn.s{min-height:36px;padding:0 11px;font-size:14px}.btn.d{background:transparent;color:var(--red);border-color:var(--red)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--ln);background:transparent;border-radius:99px;padding:6px 14px;min-height:38px;cursor:pointer;font-size:14px}.chip.on{background:var(--inv);color:var(--invt);border-color:var(--inv)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mut);padding:8px 10px;border-bottom:1px solid var(--ink)}
+td{padding:10px;border-bottom:1px solid var(--ln);vertical-align:middle}
+tr.cl{cursor:pointer}tr.cl:hover td{background:var(--pl)}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);white-space:nowrap}
+.tag.atraso{color:var(--red);border-color:var(--red)}.tag.emdia{color:var(--ok);border-color:var(--ok)}.tag.liquidado{background:var(--pl);color:var(--mut)}.tag.cancelado{color:var(--mut);text-decoration:line-through}
+.red{color:var(--red)}.mut{color:var(--mut)}.ok{color:var(--ok)}
+.bar{height:6px;background:var(--pl);border-radius:3px;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:var(--ink)}
+.empty{padding:34px 10px;text-align:center;color:var(--mut)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:220px;padding-top:20px;border-bottom:1px solid var(--ink)}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.col i{display:block;width:100%;max-width:46px;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px}
+.col i.fut{background:repeating-linear-gradient(135deg,var(--mut) 0 3px,transparent 3px 6px);border:1px solid var(--mut);border-bottom:0}
+.col i.cap{background:var(--ink)}.col i.jur{background:var(--mut);border-radius:3px 3px 0 0}
+.col small{position:absolute;top:-18px;font-size:11px;color:var(--mut);white-space:nowrap}
+.labs{display:flex;gap:6px;margin-top:6px}.labs span{flex:1;text-align:center;font-size:12px;color:var(--mut)}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.leg i{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-right:5px;background:var(--ink)}
+.leg i.fut{background:repeating-linear-gradient(135deg,var(--mut) 0 3px,transparent 3px 6px);border:1px solid var(--mut)}.leg i.jur{background:var(--mut)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--ln);align-items:center}
+.list li div{min-width:0}.list b{display:block;font-weight:600}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.fg .w{grid-column:1/-1}
+.fg label{display:block;font-size:13.5px;font-weight:600;margin-bottom:4px}
+.sim{background:var(--pl);border-radius:8px;padding:14px 16px;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.sim div span{display:block;font-size:12.5px;color:var(--mut)}.sim div b{font-size:18px;white-space:nowrap}
+#ov{position:fixed;inset:0;background:rgb(0 0 0 / .45);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:50;overflow-y:auto}
+#ov.open{display:flex}
+.md{background:var(--bg);border-radius:10px;width:min(760px,100%);padding:22px clamp(16px,3vw,28px) 26px;box-shadow:0 20px 60px rgb(0 0 0 / .3)}
+.mdh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.mdh h2{margin:0;font-size:22px}
+.x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;min-width:44px;min-height:44px;color:var(--mut)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}.dl span{display:block;font-size:12.5px;color:var(--mut)}.dl b{font-weight:600}
+pre.rec{background:var(--pl);padding:16px;border-radius:8px;white-space:pre-wrap;font:14px/1.55 ui-monospace,Menlo,monospace}
+.note{background:var(--pl);border-left:4px solid var(--ac);padding:12px 14px;border-radius:4px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--inv);color:var(--invt);padding:12px 18px;border-radius:8px;z-index:60;transition:transform .25s;max-width:90vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+.sec{margin-top:34px}
+pre,.scroll{overflow-x:auto}
+@media(max-width:900px){.shell{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;border-right:0;border-bottom:1px solid var(--ln);padding:10px 12px;gap:8px;z-index:20;background:var(--bg)}
+nav.menu{flex-direction:row;overflow-x:auto;gap:4px;margin:0 -12px;padding:0 12px}nav.menu a{flex:none;gap:6px}.kpis,.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}.who{margin:0;padding:6px 0 0;border:0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.who select{width:auto;margin:0}.who label{white-space:nowrap}#sync{margin:0}
+.grid2{grid-template-columns:minmax(0,1fr)}.brand{display:none}}
+@media(max-width:600px){.fg{grid-template-columns:minmax(0,1fr)}table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--ln)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px;white-space:normal}.stack td:empty{display:none}.col small{display:none}}
+</style>
+</head>
+<body>
+<div id="gate" class="gate"><div class="gbox"><div class="gbar"></div><div id="gate-body"><p class="mut">A carregar…</p></div></div></div>
+<div id="app" class="shell" hidden>
+<aside class="side">
+<div class="brand" id="brand">Microcrédito<small>Gestão da carteira</small></div>
+<nav class="menu" id="menu"></nav>
+<div class="who"><div id="me"></div><div id="sync">A ligar…</div><button class="btn g s" data-act="sair">Sair</button></div>
+</aside>
+<main id="main-view"><p class="mut">A carregar…</p></main>
+</div>
+<div id="ov"><div class="md" id="md" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script id="main">
+"use strict";
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- datas e números ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+const TODAY=iso(new Date());
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const addMonths=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)};
+const diff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const fd=s=>{if(!s)return'—';const d=pd(s);return pad(d.getDate())+' '+MES[d.getMonth()].slice(0,3)+' '+d.getFullYear()};
+const ym=s=>String(s).slice(0,7);
+const mlab=k=>MES[+k.slice(5,7)-1].slice(0,3);
+const mlong=k=>{const m=MES[+k.slice(5,7)-1];return m[0].toUpperCase()+m.slice(1)+' '+k.slice(0,4)};
+const r2=x=>Math.round((+x||0)*100)/100;
+const sum=(a,f)=>r2(a.reduce((s,x)=>s+(+f(x)||0),0));
+const cur=()=>db.cfg?.moeda||'MT';
+const num=(x,dc)=>{const v=r2(x),neg=v<0,[i,f]=Math.abs(v).toFixed(dc).split('.');return (neg?'−':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+(f?','+f:'')};
+const mt=x=>num(x,2)+'\u00a0'+cur();
+const mt0=x=>num(Math.round(+x||0),0)+'\u00a0'+cur();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const FREQ={semanal:{l:'Semanal',p:52,due:(s,k)=>addDays(s,7*k)},quinzenal:{l:'Quinzenal',p:26,due:(s,k)=>addDays(s,14*k)},mensal:{l:'Mensal',p:12,due:(s,k)=>addMonths(s,k)}};
+const MET={flat:'Juro fixo (sobre o valor inicial)',decrescente:'Juro decrescente (sobre o saldo)'};
+const EST={emdia:'Em dia',atraso:'Em atraso',liquidado:'Liquidado',cancelado:'Cancelado'};
+
+/* ---------- definições por defeito ---------- */
+function blank(){return{cfg:{nome:'Microcrédito',moeda:'MT',taxa:10,metodo:'flat',freq:'mensal',n:6,proc:2,multa:5,carencia:3,aviso:3,
+ tLemb:'Olá {nome}, lembramos que a prestação {inst} do empréstimo {num}, no valor de {valor}, vence a {data}. Obrigado. — {inst_nome}',
+ tPag:'Olá {nome}, recebemos {valor} referente ao empréstimo {num} (recibo {recibo}). Saldo em dívida: {saldo}. Obrigado pela confiança! — {inst_nome}',
+ tNovo:'Olá {nome}, o seu empréstimo {num} de {montante} foi aprovado. Prestação: {valor} ({freq}), a primeira a {data} e a última a {fim}. Total a devolver: {total}. — {inst_nome}',autoEmail:false,
+ tAtr:'Olá {nome}, a prestação {inst} do empréstimo {num} venceu a {data} e está em atraso há {dias} dias. Valor em falta: {valor}. Por favor regularize o pagamento. — {inst_nome}'},
+ users:[],clientes:[],loans:[],pays:[],caixa:[],log:[],seq:{emp:0,rec:0}}}
+let db=blank();['users','clientes','loans','pays','caixa','log','notif'].forEach(k=>db[k]=[]);
+
+/* ---------- cálculo ---------- */
+function sched(l){
+ const f=FREQ[l.freq]||FREQ.mensal,i=(+l.taxa||0)/100*12/f.p,n=Math.max(1,+l.n||1),P=+l.valor||0,out=[];
+ if(l.metodo==='decrescente'&&i>0){const pmt=P*i/(1-Math.pow(1+i,-n));let bal=P;
+  for(let k=1;k<=n;k++){const ju=r2(bal*i);let cap=k===n?r2(bal):r2(pmt-ju);bal=r2(bal-cap);out.push({k,data:f.due(l.inicio,k),capital:cap,juro:ju,total:r2(cap+ju)})}}
+ else{const cap=r2(P/n),ju=r2(P*i);for(let k=1;k<=n;k++){const c=k===n?r2(P-cap*(n-1)):cap;out.push({k,data:f.due(l.inicio,k),capital:c,juro:ju,total:r2(c+ju)})}}
+ return out}
+let ST=new Map();
+function st(l){
+ if(ST.has(l.id))return ST.get(l.id);
+ const s=sched(l),ps=db.pays.filter(p=>p.loanId===l.id),pago=sum(ps,p=>p.valor),multas=sum(ps,p=>p.multa);
+ let rest=pago,capPago=0,venc=0,late=null,next=null,mSug=0;const car=+db.cfg.carencia||0;
+ for(const x of s){x.pago=r2(Math.min(rest,x.total));rest=r2(rest-x.pago);x.falta=r2(x.total-x.pago);capPago+=x.total?x.capital*x.pago/x.total:0;
+  if(x.falta>0.009){if(x.data<TODAY){venc+=x.falta;if(!late)late=x;if(diff(TODAY,x.data)>car)mSug+=x.falta*(+db.cfg.multa||0)/100}else if(!next)next=x}}
+ const total=sum(s,x=>x.total),saldo=r2(total-pago),atraso=late?diff(TODAY,late.data):0;
+ const estado=l.estado==='cancelado'?'cancelado':saldo<=0.009?'liquidado':atraso>car?'atraso':'emdia';
+ const o={s,ps,pago,multas,total,juros:r2(total-l.valor),saldo:Math.max(0,saldo),capDev:Math.max(0,r2(l.valor-capPago)),venc:r2(venc),late,next,prox:late||next,atraso,estado,mSug:r2(mSug),prest:s[0]?.total||0,pct:total?Math.min(100,pago/total*100):0};
+ ST.set(l.id,o);return o}
+const cli=id=>db.clientes.find(c=>c.id===id)||{nome:'(cliente removido)',tel:''};
+const usr=id=>db.users.find(u=>u.id===id)?.nome||'—';
+const activos=()=>db.loans.filter(l=>['emdia','atraso'].includes(st(l).estado));
+function caixaSaldo(){let s=0;db.caixa.forEach(k=>s+=k.tipo==='capital'?+k.valor:-k.valor);db.loans.forEach(l=>{if(l.estado!=='cancelado')s+=-l.valor+l.valor*(+l.proc||0)/100});db.pays.forEach(p=>s+=(+p.valor)+(+p.multa||0));return r2(s)}
+
+/* ---------- ligação ao Supabase ---------- */
+const CONF=window.MC_CONFIG||{};
+const INIT_HASH=location.hash;
+const sb=(window.supabase&&CONF.supabaseUrl&&CONF.supabaseAnonKey&&!/COLE_AQUI/.test(CONF.supabaseUrl+CONF.supabaseAnonKey))?window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseAnonKey):null;
+// chave na app → [tabela, nomes de campos diferentes, campos numéricos]
+const TB={clientes:['clientes',{},[]],loans:['emprestimos',{clienteId:'cliente_id'},['valor','taxa','proc','n']],pays:['pagamentos',{loanId:'emprestimo_id'},['valor','multa']],caixa:['caixa',{desc:'descr'},['valor']],notif:['notificacoes',{c:'cliente_id',l:'emprestimo_id'},['k']],log:['logs',{a:'acao'},[]],users:['perfis',{},[]]};
+const KEY=Object.fromEntries(Object.entries(TB).map(([k,v])=>[v[0],k]));
+const lt=x=>{if(!x)return'';const d=new Date(x);return isNaN(d)?String(x).slice(0,16):iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+function fromRow(k,r){const ren=TB[k][1],back=Object.fromEntries(Object.entries(ren).map(([a,c])=>[c,a])),o={};for(const c in r)o[back[c]||c]=r[c];TB[k][2].forEach(n=>{if(o[n]!=null)o[n]=+o[n]});if(o.t)o.t=lt(o.t);return o}
+function toRow(k,o,keep){const ren=TB[k][1],r={};keep=keep||[];for(const a in o){if(o[a]===undefined)continue;if(['id','num','por','t'].includes(a)&&!keep.includes(a))continue;r[ren[a]||a]=o[a]}return r}
+const newId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+function upsertLocal(k,o){const i=db[k].findIndex(x=>x.id===o.id);if(i>=0)db[k][i]=o;else if(k==='notif'||k==='log')db[k].unshift(o);else db[k].push(o)}
+async function fetchAll(table,order,asc,limit){let out=[],from=0;const step=1000;
+ for(;;){const {data,error}=await sb.from(table).select('*').order(order,{ascending:asc}).range(from,from+step-1);if(error)throw error;out=out.concat(data);if(data.length<step||(limit&&out.length>=limit))break;from+=step}
+ return limit?out.slice(0,limit):out}
+async function loadAll(){
+ const spec={clientes:['nome',true],loans:['inicio',true],pays:['data',true],caixa:['data',true],notif:['t',false,1500],log:['t',false,300],users:['criado',true]};
+ const ks=Object.keys(spec),res=await Promise.all(ks.map(k=>fetchAll(TB[k][0],spec[k][0],spec[k][1],spec[k][2])));
+ ks.forEach((k,i)=>db[k]=res[i].map(r=>fromRow(k,r)));
+ const {data:c,error}=await sb.from('config').select('dados').eq('id',1).maybeSingle();if(error)throw error;
+ db.cfg={...blank().cfg,...(c&&c.dados||{})};ST=new Map()}
+const errMsg=e=>{const m=String(e&&(e.message||e.error_description||e.msg)||e);
+ if(/row-level security|permission denied|42501/i.test(m))return'Sem permissão para esta acção.';
+ if(/Failed to fetch|NetworkError|Load failed/i.test(m))return'Sem ligação à internet. Tente de novo.';
+ if(/foreign key/i.test(m))return'Não é possível: existem registos ligados a este.';
+ if(/Invalid login credentials/i.test(m))return'Email ou palavra-passe incorrectos.';
+ if(/Email not confirmed/i.test(m))return'Confirme primeiro o seu email (veja a caixa de entrada).';
+ if(/already registered|already been registered/i.test(m))return'Já existe uma conta com este email.';
+ if(/Password should be|at least/i.test(m))return'A palavra-passe deve ter pelo menos 8 caracteres.';
+ if(/rate limit|too many/i.test(m))return'Demasiadas tentativas. Espere um pouco e tente de novo.';
+ if(/administrador activo/i.test(m))return'Tem de existir pelo menos um administrador activo.';
+ return'Erro: '+m};
+async function ins(k,o,keep){const {data,error}=await sb.from(TB[k][0]).insert(toRow(k,o,keep)).select().single();if(error)throw error;const r=fromRow(k,data);upsertLocal(k,r);ST=new Map();return r}
+async function upd(k,id,o){const {data,error}=await sb.from(TB[k][0]).update(toRow(k,o)).eq('id',id).select().single();if(error)throw error;const r=fromRow(k,data);upsertLocal(k,r);ST=new Map();return r}
+async function del(k,id){const {error}=await sb.from(TB[k][0]).delete().eq('id',id);if(error)throw error;db[k]=db[k].filter(x=>x.id!==id);ST=new Map()}
+let BUSY=false;
+async function run(fn,acao){if(BUSY)return;BUSY=true;document.body.classList.add('busy');
+ try{const r=await fn();if(acao)logA(typeof acao==='function'?acao(r):acao);ST=new Map();render();return r||true}
+ catch(e){toast(errMsg(e));console.error(e)}finally{BUSY=false;document.body.classList.remove('busy')}}
+function logA(a){if(sb)sb.from('logs').insert({acao:a}).then(({error})=>{if(error)console.warn(error)})}
+
+/* ---------- utilizador e permissões ---------- */
+let ME=null;
+const meU=()=>ME||{id:'',nome:'',papel:'Consulta'};
+const can=lv=>{const p=meU().papel;return lv==='admin'?p==='Administrador':(p==='Administrador'||p==='Agente')};
+
+/* ---------- tempo real ---------- */
+let RT=null,rtTimer=null,QUEUE=null,MSGS=[],RECOVERY=/type=recovery/.test(INIT_HASH);
+const setSync=t=>{$('#sync').textContent=t};
+function live(){if(RT)sb.removeChannel(RT);
+ RT=sb.channel('mc-'+uid()).on('postgres_changes',{event:'*',schema:'public'},p=>{const tb=p.table;
+  if(tb==='config'){if(p.new&&p.new.dados)db.cfg={...blank().cfg,...p.new.dados}}
+  else{const k=KEY[tb];if(!k)return;if(p.eventType==='DELETE'){const id=p.old&&p.old.id;db[k]=db[k].filter(x=>x.id!==id)}else upsertLocal(k,fromRow(k,p.new));
+   if(tb==='perfis'&&p.new&&ME&&p.new.id===ME.id){ME=fromRow('users',p.new);if(!ME.activo)return showPending(ME.email)}}
+  ST=new Map();clearTimeout(rtTimer);rtTimer=setTimeout(softRender,250)})
+ .subscribe(s=>setSync(s==='SUBSCRIBED'?'Ligado · tempo real':(s==='CHANNEL_ERROR'||s==='TIMED_OUT')?'Ligação instável — a tentar':'A ligar…'))}
+function softRender(){if(QUEUE||$('#app').hidden)return;const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();
+ if(id&&!ov.contains(a)){const n=document.getElementById(id);if(n&&n!==a){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}}
+
+/* ---------- entrada no sistema ---------- */
+function screen(n){$('#gate').hidden=n==='app';$('#app').hidden=n!=='app'}
+function gate(html){screen('gate');$('#gate-body').innerHTML=html;const f=$('#gate-body input');if(f)f.focus()}
+const gmsg=(t,err)=>{const m=$('#gmsg');if(m){m.textContent=t;m.className='gmsg'+(err?' e':'');m.hidden=!t}};
+const gtitle=()=>`<h1>${esc(db.cfg.nome&&db.cfg.nome!=='Microcrédito'?db.cfg.nome:'Microcrédito')}</h1>`;
+function showAuth(mode){mode=mode||'entrar';
+ const T={
+  entrar:`${gtitle()}<p class="mut" style="margin:0">Entre com a sua conta.</p><form data-g="entrar"><div><label for="ge">Email</label><input id="ge" name="email" type="email" autocomplete="username" required></div><div><label for="gp">Palavra-passe</label><input id="gp" name="pass" type="password" autocomplete="current-password" required></div><button class="btn">Entrar</button></form><p id="gmsg" class="gmsg" hidden></p><div class="glinks"><a data-g="criar">Criar conta</a><a data-g="recuperar">Esqueci-me da palavra-passe</a></div>`,
+  criar:`<h1>Criar conta</h1><p class="mut" style="margin:0">A primeira conta criada fica administradora. As seguintes precisam de aprovação.</p><form data-g="criar"><div><label for="gn">Nome</label><input id="gn" name="nome" required autocomplete="name"></div><div><label for="ge">Email</label><input id="ge" name="email" type="email" required autocomplete="username"></div><div><label for="gp">Palavra-passe (mín. 8 caracteres)</label><input id="gp" name="pass" type="password" minlength="8" required autocomplete="new-password"></div><button class="btn">Criar conta</button></form><p id="gmsg" class="gmsg" hidden></p><div class="glinks"><a data-g="entrar">Já tenho conta</a></div>`,
+  recuperar:`<h1>Recuperar acesso</h1><p class="mut" style="margin:0">Enviamos-lhe um link para definir uma nova palavra-passe.</p><form data-g="recuperar"><div><label for="ge">Email</label><input id="ge" name="email" type="email" required></div><button class="btn">Enviar link</button></form><p id="gmsg" class="gmsg" hidden></p><div class="glinks"><a data-g="entrar">Voltar</a></div>`,
+  nova:`<h1>Nova palavra-passe</h1><form data-g="nova"><div><label for="gp">Nova palavra-passe (mín. 8 caracteres)</label><input id="gp" name="pass" type="password" minlength="8" required autocomplete="new-password"></div><div><label for="gp2">Repita</label><input id="gp2" name="pass2" type="password" minlength="8" required autocomplete="new-password"></div><button class="btn">Guardar e entrar</button></form><p id="gmsg" class="gmsg" hidden></p>`};
+ gate(T[mode])}
+function showPending(email){screen('gate');if(RT){sb.removeChannel(RT);RT=null}
+ gate(`<h1>Conta por aprovar</h1><p>A conta <b>${esc(email||'')}</b> foi criada e aguarda aprovação de um administrador.</p><p class="mut">Peça a um administrador para a aprovar em Utilizadores. Depois carregue em “Verificar de novo”.</p><div class="acts"><button class="btn" data-g="verificar">Verificar de novo</button><button class="btn g" data-g="sair">Sair</button></div>`)}
+function showSetup(){gate(`<h1>Falta ligar a base de dados</h1><p>Abra o ficheiro <b>config.js</b> e cole o <b>Project URL</b> e a <b>anon public key</b> do seu projecto Supabase (Settings → API). O guia completo está no README.</p>`)}
+async function enter(user){
+ gate('<p class="mut">A abrir o sistema…</p>');
+ const {data:p,error}=await sb.from('perfis').select('*').eq('id',user.id).maybeSingle();
+ if(error){showAuth('entrar');return gmsg(errMsg(error),1)}
+ if(!p||!p.activo){ME=p?fromRow('users',p):null;return showPending(user.email)}
+ ME=fromRow('users',p);
+ try{await loadAll()}catch(e){showAuth('entrar');return gmsg(errMsg(e),1)}
+ if(/access_token|type=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
+ screen('app');initSim();live();render()}
+async function boot(){
+ if(!sb)return showSetup();
+ sb.auth.onAuthStateChange((ev,session)=>{
+  if(ev==='PASSWORD_RECOVERY'){RECOVERY=true;showAuth('nova')}
+  else if(ev==='SIGNED_OUT'){ME=null;if(RT){sb.removeChannel(RT);RT=null}showAuth('entrar')}});
+ const {data:{session}}=await sb.auth.getSession();
+ if(RECOVERY&&session)return showAuth('nova');
+ if(!session)return showAuth('entrar');
+ await enter(session.user)}
+document.addEventListener('click',e=>{const a=e.target.closest('#gate [data-g]');if(!a||a.tagName==='FORM')return;e.preventDefault();const g=a.dataset.g;
+ if(g==='sair')sb.auth.signOut();else if(g==='verificar')sb.auth.getSession().then(({data})=>data.session?enter(data.session.user):showAuth('entrar'));else showAuth(g)});
+document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-g]');if(!f)return;e.preventDefault();const v=Object.fromEntries(new FormData(f)),g=f.dataset.g,b=f.querySelector('button');b.disabled=true;gmsg('');
+ try{
+  if(g==='entrar'){const {data,error}=await sb.auth.signInWithPassword({email:v.email.trim(),password:v.pass});if(error)throw error;await enter(data.user)}
+  else if(g==='criar'){const {data,error}=await sb.auth.signUp({email:v.email.trim(),password:v.pass,options:{data:{nome:v.nome.trim()},emailRedirectTo:location.origin+location.pathname}});if(error)throw error;
+   if(data.session)await enter(data.user);else{showAuth('entrar');gmsg('Conta criada. Enviámos um email de confirmação para '+v.email.trim()+' — abra-o e depois entre aqui.')}}
+  else if(g==='recuperar'){const {error}=await sb.auth.resetPasswordForEmail(v.email.trim(),{redirectTo:location.origin+location.pathname});if(error)throw error;gmsg('Se o email existir, recebe um link dentro de minutos.')}
+  else if(g==='nova'){if(v.pass!==v.pass2)throw new Error('As palavras-passe não coincidem.');const {data,error}=await sb.auth.updateUser({password:v.pass});if(error)throw error;RECOVERY=false;await enter(data.user)}
+ }catch(err){gmsg(/coincidem/.test(err.message)?err.message:errMsg(err),1)}finally{if(document.body.contains(b))b.disabled=false}});
+
+/* ---------- interface ---------- */
+const R=[['painel','Painel'],['alertas','Alertas'],['clientes','Clientes'],['emprestimos','Empréstimos'],['pagamentos','Pagamentos'],['projeccoes','Projecções'],['caixa','Caixa'],['utilizadores','Utilizadores'],['definicoes','Definições']];
+let F={cli:'',emp:'',empF:'todos',pag:'',pagM:''};
+const route=()=>{const h=location.hash.slice(1);return R.some(r=>r[0]===h)?h:'painel'};
+function alertas(){const a=[];const lim=addDays(TODAY,+db.cfg.aviso||3);
+ activos().forEach(l=>{const o=st(l);o.s.filter(x=>x.falta>0.009).forEach(x=>{if(x.data<TODAY)a.push({l,x,t:'atraso',d:diff(TODAY,x.data)});else if(x.data<=lim)a.push({l,x,t:x.data===TODAY?'hoje':'breve',d:diff(x.data,TODAY)})})});
+ return a.sort((p,q)=>p.x.data.localeCompare(q.x.data))}
+function render(){
+ MSGS=[];const r=route(),al=alertas(),nA=al.filter(a=>a.t!=='breve').length;
+ $('#brand').innerHTML=esc(db.cfg.nome)+'<small>Gestão da carteira</small>';
+ $('#menu').innerHTML=R.map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}">${l}${k==='alertas'&&nA?`<span class="bdg">${nA}</span>`:''}</a>`).join('');
+ $('#me').innerHTML=`<b>${esc(meU().nome)}</b><span>${esc(meU().papel)}</span>`;
+ const ini=r==='painel'&&!db.clientes.length&&!db.loans.length?`<div class="note"><span><b>Para começar:</b> registe o capital inicial em Caixa, depois os clientes e os empréstimos.${can('admin')?' Se já usava a versão anterior, importe a cópia em Definições.':''}</span>${can('admin')?'<a class="btn s" href="#caixa">Ir para Caixa</a>':''}</div>`:'';
+ const ro=meU().papel==='Consulta'?'<div class="note">A sua conta tem acesso apenas de consulta.</div>':'';
+ $('#main-view').innerHTML=ro+ini+V[r](al);
+ document.title=db.cfg.nome+' · '+R.find(x=>x[0]===r)[1]}
+const tag=e=>`<span class="tag ${e}">${EST[e]}</span>`;
+const kpi=(l,v,e,c)=>`<div class="kpi"><span>${l}</span><b class="${c||''}">${v}</b>${e?`<em>${e}</em>`:''}</div>`;
+const bars=(items,mx,leg)=>`<div class="cols">${items.map(b=>`<div class="col" title="${esc(b.t)}"><small>${b.v>0?esc(b.s):''}</small>${b.h.map(h=>`<i class="${h.c||''}" style="height:${mx?Math.max(.5,h.v/mx*100):0}%"></i>`).join('')}</div>`).join('')}</div><div class="labs">${items.map(b=>`<span>${esc(b.l)}</span>`).join('')}</div>${leg||''}`;
+const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+'M':v>=1e3?Math.round(v/1e3)+'k':Math.round(v)+'';
+
+const V={
+painel(al){
+ const A=activos(),cap=sum(A,l=>st(l).capDev),rec=sum(A,l=>st(l).saldo),venc=sum(A,l=>st(l).venc);
+ const par=A.filter(l=>st(l).atraso>30),parV=sum(par,l=>st(l).capDev),m=ym(TODAY);
+ const recM=sum(db.pays.filter(p=>ym(p.data)===m),p=>(+p.valor)+(+p.multa||0));
+ const nCli=new Set(A.map(l=>l.clienteId)).size,atr=A.filter(l=>st(l).estado==='atraso');
+ const months=[];for(let i=-5;i<=6;i++)months.push(ym(addMonths(m+'-01',i)));
+ const real={},prev={};db.pays.forEach(p=>{const k=ym(p.data);real[k]=(real[k]||0)+(+p.valor)+(+p.multa||0)});
+ A.forEach(l=>st(l).s.forEach(x=>{if(x.falta>0.009){const k=x.data<TODAY?m:ym(x.data);prev[k]=(prev[k]||0)+x.falta}}));
+ const it=months.map(k=>{const v=k<m?(real[k]||0):k===m?(real[k]||0):(prev[k]||0);const h=k<m?[{v:real[k]||0}]:k===m?[{v:prev[k]||0,c:'fut'},{v:(real[k]||0)}]:[{v:prev[k]||0,c:'fut'}];return{l:mlab(k),v:h.reduce((s,x)=>s+x.v,0),s:kfmt(h.reduce((s,x)=>s+x.v,0)),h,t:mlong(k)}});
+ const mx=Math.max(1,...it.map(b=>b.v));
+ const late=al.filter(a=>a.t==='atraso'),soon=al.filter(a=>a.t!=='atraso');
+ return `<div class="head"><div><h1>${A.length} empréstimos activos · ${mt0(cap)} em carteira</h1><p class="sub">Situação a ${fd(TODAY)}${atr.length?` — <span class="red">${atr.length} em atraso</span>`:' — nenhum empréstimo em atraso'}</p></div>
+ ${can()?'<div class="acts" style="margin:0"><button class="btn" data-act="novoEmp">Novo empréstimo</button><button class="btn g" data-act="novoPag">Registar pagamento</button></div>':''}</div>
+ <div class="kpis">${kpi('Capital em dívida',mt0(cap),A.length+' empréstimos')}${kpi('Total a receber',mt0(rec),'capital + juros')}${kpi('Valor vencido em atraso',mt0(venc),'PAR30: '+(cap?(parV/cap*100).toFixed(1).replace('.',','):'0')+'% da carteira',venc?'red':'')}${kpi('Recebido este mês',mt0(recM),mlong(m))}${kpi('Saldo em caixa',mt0(caixaSaldo()),'disponível para emprestar')}${kpi('Clientes activos',nCli,db.clientes.length+' registados')}</div>
+ <div class="card"><h2>Cobranças: recebido e previsto</h2>${bars(it,mx,'<div class="leg"><span><i></i>Recebido</span><span><i class="fut"></i>Previsto (prestações por cobrar; o vencido entra no mês actual)</span></div>')}</div>
+ <div class="grid2"><div><h2>Em atraso</h2>${late.length?`<ul class="list">${late.slice(0,6).map(a=>li(a)).join('')}</ul>`:'<p class="empty">Nenhuma prestação em atraso.</p>'}</div>
+ <div><h2>A vencer nos próximos ${db.cfg.aviso} dias</h2>${soon.length?`<ul class="list">${soon.slice(0,6).map(a=>li(a)).join('')}</ul>`:'<p class="empty">Nada a vencer nos próximos dias.</p>'}</div></div>`},
+alertas(al){
+ const g=[['atraso','Em atraso'],['hoje','Vencem hoje'],['breve',`Vencem nos próximos ${db.cfg.aviso} dias`]];
+ const pend=al.filter(a=>!avisadoHoje(a.l,a.x.k)).length;
+ return `<div class="head"><div><h1>${al.filter(a=>a.t==='atraso').length} prestações em atraso, ${al.filter(a=>a.t!=='atraso').length} a vencer</h1><p class="sub">Avise os clientes por WhatsApp, SMS ou email. O canal preferido de cada cliente aparece a preto. ${db.cfg.autoEmail?'O <b>envio automático por email</b> está ligado.':'Pode ligar o envio automático por email em Definições.'}</p></div>${pend&&can()?`<button class="btn" data-act="fila">Avisar em sequência (${pend})</button>`:''}</div>
+ ${g.map(([t,l])=>{const x=al.filter(a=>a.t===t);return `<section class="sec"><h2>${l} <span class="mut">(${x.length})</span></h2>${x.length?`<table class="stack"><thead><tr><th>Cliente</th><th>Empréstimo</th><th>Vencimento</th><th class="n">Em falta</th><th>Último aviso</th><th>Avisar</th></tr></thead><tbody>${x.map(a=>{const c=cli(a.l.clienteId),n=ultimo(a.l,a.x.k);return `<tr><td><b>${esc(c.nome)}</b><br><span class="mut">${esc(c.tel)}${c.email?'<br>'+esc(c.email):''}</span></td><td><a href="#emprestimos" data-act="verEmp" data-id="${a.l.id}">${esc(a.l.num)}</a><br><span class="mut">prestação ${a.x.k}/${a.l.n}</span></td><td>${fd(a.x.data)}${t==='atraso'?`<br><span class="red">${a.d} dias</span>`:''}</td><td class="n">${mt(a.x.falta)}</td><td>${n?`${fd(n.t.slice(0,10))}<br><span class="mut">${CAN[n.canal]}</span>`:'<span class="mut">Nunca</span>'}</td><td><div class="chips">${chans(mkMsg(t==='atraso'?'atraso':'lembrete',a.l,a.x),1)}</div></td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nada nesta lista.</p>'}</section>`}).join('')}
+ <section class="sec"><h2>Histórico de avisos</h2>${db.notif.length?`<table class="stack"><thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Canal</th><th>Enviado por</th></tr></thead><tbody>${db.notif.slice(0,40).map(n=>`<tr><td>${fd(n.t.slice(0,10))} ${esc(n.t.slice(11,16))}</td><td>${esc(cli(n.c).nome)}</td><td>${TIPO[n.tipo]||esc(n.tipo)}${n.num?' · '+esc(n.num):''}</td><td>${CAN[n.canal]||esc(n.canal)}</td><td>${n.automatico?'Automático':esc(usr(n.por))}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Ainda não foi enviado nenhum aviso.</p>'}<p class="mut" style="font-size:14px">Os emails automáticos são enviados pelo servidor todas as manhãs e ficam registados aqui.</p></section>`},
+clientes(){
+ const q=F.cli.toLowerCase(),L=db.clientes.filter(c=>(c.nome+' '+c.tel+' '+c.actividade+' '+c.morada).toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+ return `<div class="head"><div><h1>Clientes</h1><p class="sub">${db.clientes.length} clientes registados</p></div>${can()?'<button class="btn" data-act="novoCli">Novo cliente</button>':''}</div>
+ <div class="tools"><input type="search" id="qCli" placeholder="Procurar por nome, telefone, actividade…" value="${esc(F.cli)}"></div>
+ ${L.length?`<table class="stack"><thead><tr><th>Nome</th><th>Telefone</th><th>Actividade</th><th class="n">Empréstimos</th><th class="n">Saldo em dívida</th><th>Situação</th></tr></thead><tbody>${L.map(c=>{const ls=db.loans.filter(l=>l.clienteId===c.id),act=ls.filter(l=>['emdia','atraso'].includes(st(l).estado)),e=act.some(l=>st(l).estado==='atraso')?'atraso':act.length?'emdia':'';
+ return `<tr class="cl" data-act="verCli" data-id="${c.id}"><td><b>${esc(c.nome)}</b></td><td>${esc(c.tel)}</td><td>${esc(c.actividade)}</td><td class="n">${act.length} activo${act.length===1?'':'s'} / ${ls.length}</td><td class="n">${mt(sum(act,l=>st(l).saldo))}</td><td>${e?tag(e):'<span class="mut">Sem crédito activo</span>'}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nenhum cliente encontrado.</p>'}`},
+emprestimos(){
+ const q=F.emp.toLowerCase(),f=F.empF;
+ const L=db.loans.filter(l=>(l.num+' '+cli(l.clienteId).nome).toLowerCase().includes(q)&&(f==='todos'||st(l).estado===f)).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+ const cnt=k=>db.loans.filter(l=>k==='todos'||st(l).estado===k).length;
+ return `<div class="head"><div><h1>Empréstimos</h1><p class="sub">${mt0(sum(db.loans.filter(l=>l.estado!=='cancelado'),l=>l.valor))} desembolsados no total</p></div>${can()?'<button class="btn" data-act="novoEmp">Novo empréstimo</button>':''}</div>
+ <div class="tools"><input type="search" id="qEmp" placeholder="Procurar por nº ou cliente…" value="${esc(F.emp)}"><div class="chips">${['todos','emdia','atraso','liquidado','cancelado'].map(k=>`<button class="chip ${f===k?'on':''}" data-act="fEmp" data-id="${k}">${k==='todos'?'Todos':EST[k]} (${cnt(k)})</button>`).join('')}</div></div>
+ ${L.length?`<table class="stack"><thead><tr><th>Nº</th><th>Cliente</th><th class="n">Valor</th><th class="n">Prestação</th><th>Pago</th><th>Próximo vencimento</th><th class="n">Saldo</th><th>Estado</th></tr></thead><tbody>${L.map(l=>{const o=st(l);
+ return `<tr class="cl" data-act="verEmp" data-id="${l.id}"><td><b>${esc(l.num)}</b></td><td>${esc(cli(l.clienteId).nome)}</td><td class="n">${mt(l.valor)}</td><td class="n">${mt(o.prest)}<br><span class="mut">${FREQ[l.freq].l.toLowerCase()} × ${l.n}</span></td><td><div class="bar"><i style="width:${o.pct}%"></i></div><span class="mut">${Math.round(o.pct)}%</span></td><td>${o.prox&&o.estado!=='cancelado'?fd(o.prox.data)+(o.atraso>0?`<br><span class="red">${o.atraso} dias de atraso</span>`:''):'—'}</td><td class="n">${mt(o.saldo)}</td><td>${tag(o.estado)}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nenhum empréstimo nesta lista.</p>'}`},
+pagamentos(){
+ const q=F.pag.toLowerCase(),months=[...new Set(db.pays.map(p=>ym(p.data)))].sort().reverse();
+ const L=db.pays.filter(p=>{const l=db.loans.find(x=>x.id===p.loanId)||{};return (p.num+' '+(l.num||'')+' '+cli(l.clienteId).nome).toLowerCase().includes(q)&&(!F.pagM||ym(p.data)===F.pagM)}).sort((a,b)=>b.data.localeCompare(a.data)||b.num.localeCompare(a.num));
+ return `<div class="head"><div><h1>Pagamentos</h1><p class="sub">${L.length} pagamentos · ${mt(sum(L,p=>p.valor))} em prestações${sum(L,p=>p.multa)?' + '+mt(sum(L,p=>p.multa))+' em multas':''}</p></div>${can()?'<button class="btn" data-act="novoPag">Registar pagamento</button>':''}</div>
+ <div class="tools"><input type="search" id="qPag" placeholder="Procurar por cliente, recibo ou empréstimo…" value="${esc(F.pag)}"><select id="mPag" style="width:auto"><option value="">Todos os meses</option>${months.map(k=>`<option value="${k}" ${F.pagM===k?'selected':''}>${mlong(k)}</option>`).join('')}</select></div>
+ ${L.length?`<table class="stack"><thead><tr><th>Recibo</th><th>Data</th><th>Cliente</th><th>Empréstimo</th><th>Método</th><th class="n">Valor</th><th class="n">Multa</th><th>Registado por</th></tr></thead><tbody>${L.map(p=>{const l=db.loans.find(x=>x.id===p.loanId)||{};
+ return `<tr class="cl" data-act="verRec" data-id="${p.id}"><td><b>${esc(p.num)}</b></td><td>${fd(p.data)}</td><td>${esc(cli(l.clienteId).nome)}</td><td>${esc(l.num||'')}</td><td>${esc(p.metodo)}</td><td class="n">${mt(p.valor)}</td><td class="n">${+p.multa?mt(p.multa):'—'}</td><td>${esc(usr(p.por))}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nenhum pagamento encontrado.</p>'}`},
+projeccoes(){
+ const m=ym(TODAY),A=activos(),P={};for(let i=0;i<12;i++)P[ym(addMonths(m+'-01',i))]={c:0,j:0};
+ A.forEach(l=>st(l).s.forEach(x=>{if(x.falta>0.009){const k=x.data<TODAY?m:ym(x.data);if(P[k]){const f=x.falta/x.total;P[k].c+=x.capital*f;P[k].j+=x.juro*f}}}));
+ const ks=Object.keys(P),mx=Math.max(1,...ks.map(k=>P[k].c+P[k].j)),tc=sum(ks,k=>P[k].c),tj=sum(ks,k=>P[k].j);
+ const it=ks.map(k=>({l:mlab(k),v:P[k].c+P[k].j,s:kfmt(P[k].c+P[k].j),t:mlong(k),h:[{v:P[k].j,c:'jur'},{v:P[k].c,c:'cap'}]}));
+ const g=SIM;
+ return `<div class="head"><div><h1>${mt0(tc+tj)} a entrar nos próximos 12 meses</h1><p class="sub">Com base nas prestações por cobrar dos empréstimos activos — ${mt0(tc)} de capital e ${mt0(tj)} de juros.</p></div></div>
+ <div class="card"><h2>Cobrança prevista por mês</h2>${bars(it,mx,'<div class="leg"><span><i></i>Capital</span><span><i class="jur"></i>Juros</span></div>')}
+ <div class="scroll" style="margin-top:18px"><table><thead><tr><th>Mês</th><th class="n">Capital</th><th class="n">Juros</th><th class="n">Total</th></tr></thead><tbody>${ks.filter(k=>P[k].c+P[k].j>0).map(k=>`<tr><td>${mlong(k)}</td><td class="n">${mt(P[k].c)}</td><td class="n">${mt(P[k].j)}</td><td class="n"><b>${mt(P[k].c+P[k].j)}</b></td></tr>`).join('')}</tbody></table></div></div>
+ <div class="card"><h2>Simulador de crescimento do fundo</h2><p class="mut" style="margin-top:-6px">Estimativa simples: cada mês a carteira rende o juro, perde a parte em incumprimento e paga as despesas fixas; o lucro é reinvestido.</p>
+ <form class="fg" id="simF" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+ <div><label for="s1">Capital inicial (${esc(cur())})</label><input id="s1" name="c" type="number" min="0" step="any" value="${g.c}"></div>
+ <div><label for="s2">Juro médio (% ao mês)</label><input id="s2" name="r" type="number" min="0" step="any" value="${g.r}"></div>
+ <div><label for="s3">Incumprimento (% ao mês)</label><input id="s3" name="d" type="number" min="0" step="any" value="${g.d}"></div>
+ <div><label for="s4">Despesas fixas / mês</label><input id="s4" name="e" type="number" min="0" step="any" value="${g.e}"></div>
+ <div><label for="s5">Meses</label><input id="s5" name="n" type="number" min="1" max="60" value="${g.n}"></div></form>
+ <div id="simOut">${simOut()}</div></div>`},
+caixa(){
+ const M=[];db.caixa.forEach(k=>M.push({d:k.data,t:{capital:'Entrada de capital',despesa:'Despesa',retirada:'Retirada de sócio'}[k.tipo],desc:k.desc,v:k.tipo==='capital'?+k.valor:-k.valor,id:k.id}));
+ db.loans.filter(l=>l.estado!=='cancelado').forEach(l=>{M.push({d:l.inicio,t:'Desembolso',desc:l.num+' — '+cli(l.clienteId).nome,v:-l.valor});if(+l.proc)M.push({d:l.inicio,t:'Taxa de processamento',desc:l.num,v:l.valor*l.proc/100})});
+ db.pays.forEach(p=>{const l=db.loans.find(x=>x.id===p.loanId)||{};M.push({d:p.data,t:'Recebimento',desc:p.num+' — '+cli(l.clienteId).nome,v:(+p.valor)+(+p.multa||0)})});
+ M.sort((a,b)=>a.d.localeCompare(b.d));let s=0;M.forEach(x=>{s+=x.v;x.s=s});M.reverse();
+ const tot=t=>sum(M.filter(x=>x.t===t),x=>Math.abs(x.v));
+ return `<div class="head"><div><h1>Saldo em caixa: ${mt(caixaSaldo())}</h1><p class="sub">Todo o dinheiro que entra e sai: capital dos sócios, desembolsos, recebimentos e despesas.</p></div>${can('admin')?'<button class="btn" data-act="novoMov">Novo movimento</button>':''}</div>
+ <div class="kpis k4">${kpi('Capital investido',mt0(tot('Entrada de capital')))}${kpi('Desembolsado',mt0(tot('Desembolso')))}${kpi('Recebido',mt0(tot('Recebimento')+tot('Taxa de processamento')))}${kpi('Despesas e retiradas',mt0(tot('Despesa')+tot('Retirada de sócio')))}</div>
+ <table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th class="n">Valor</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${M.map(x=>`<tr><td>${fd(x.d)}</td><td>${x.t}</td><td>${esc(x.desc)}</td><td class="n ${x.v<0?'red':''}">${x.v<0?'−':'+'}${mt(Math.abs(x.v))}</td><td class="n">${mt(x.s)}</td><td>${x.id&&can('admin')?`<button class="btn s g" data-act="delMov" data-id="${x.id}">Apagar</button>`:''}</td></tr>`).join('')}</tbody></table>`},
+utilizadores(){
+ const U=db.users.slice().sort((a,b)=>(a.activo-b.activo)||a.nome.localeCompare(b.nome)),pend=U.filter(u=>!u.activo).length;
+ return `<div class="head"><div><h1>Utilizadores</h1><p class="sub">Administrador: tudo. Agente: clientes, empréstimos, pagamentos e avisos. Consulta: só ver.${pend?` <span class="red">${pend} por aprovar.</span>`:''}</p></div>${can('admin')?'<button class="btn" data-act="convidar">Convidar pessoa</button>':''}</div>
+ <table class="stack"><thead><tr><th>Nome</th><th>Email</th><th>Papel</th><th class="n">Pagamentos registados</th><th>Estado</th><th></th></tr></thead><tbody>${U.map(u=>`<tr><td><b>${esc(u.nome)}</b>${u.id===meU().id?' <span class="mut">(você)</span>':''}</td><td>${esc(u.email)}</td><td>${esc(u.papel)}</td><td class="n">${db.pays.filter(p=>p.por===u.id).length}</td><td>${u.activo?'<span class="tag emdia">Activo</span>':'<span class="tag atraso">Por aprovar</span>'}</td><td>${can('admin')?`<div class="chips">${!u.activo?`<button class="btn s" data-act="aprovar" data-id="${u.id}">Aprovar</button>`:''}<button class="btn s g" data-act="editUsr" data-id="${u.id}">Editar</button></div>`:''}</td></tr>`).join('')}</tbody></table>
+ <section class="sec"><h2>Registo de actividade</h2>${db.log.length?`<ul class="list">${db.log.slice(0,60).map(x=>`<li><div><b>${esc(x.a)}</b><span class="mut">${esc(usr(x.por))}</span></div><span class="mut" style="white-space:nowrap">${fd(x.t.slice(0,10))} ${esc(x.t.slice(11,16))}</span></li>`).join('')}</ul>`:'<p class="empty">Sem actividade ainda.</p>'}</section>`},
+definicoes(){
+ const c=db.cfg,dis=can('admin')?'':'disabled';
+ return `<div class="head"><div><h1>Definições</h1><p class="sub">Valores padrão para novos empréstimos, multas e mensagens.</p></div></div>
+ <form data-f="cfg" class="card"><fieldset style="border:0;padding:0;margin:0" ${dis}><div class="fg">
+ <div><label>Nome da instituição</label><input name="nome" value="${esc(c.nome)}" required></div><div><label>Moeda</label><input name="moeda" value="${esc(c.moeda)}"></div>
+ <div><label>Juro padrão (% ao mês)</label><input name="taxa" type="number" step="any" min="0" value="${c.taxa}"></div><div><label>Nº de prestações padrão</label><input name="n" type="number" min="1" value="${c.n}"></div>
+ <div><label>Método padrão</label><select name="metodo">${Object.entries(MET).map(([k,v])=>`<option value="${k}" ${c.metodo===k?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div><label>Frequência padrão</label><select name="freq">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${c.freq===k?'selected':''}>${v.l}</option>`).join('')}</select></div>
+ <div><label>Taxa de processamento (% do valor)</label><input name="proc" type="number" step="any" min="0" value="${c.proc}"></div><div><label>Multa por atraso (% da prestação em falta)</label><input name="multa" type="number" step="any" min="0" value="${c.multa}"></div>
+ <div><label>Tolerância antes de contar atraso (dias)</label><input name="carencia" type="number" min="0" value="${c.carencia}"></div><div><label>Avisar com quantos dias de antecedência</label><input name="aviso" type="number" min="0" value="${c.aviso}"></div>
+ <div class="w"><label>Mensagem de lembrete</label><textarea name="tLemb">${esc(c.tLemb)}</textarea></div>
+ <div class="w"><label>Mensagem de pagamento recebido</label><textarea name="tPag">${esc(c.tPag)}</textarea></div>
+ <div class="w"><label>Mensagem de empréstimo aprovado</label><textarea name="tNovo">${esc(c.tNovo)}</textarea></div>
+ <div class="w"><label>Mensagem de atraso</label><textarea name="tAtr">${esc(c.tAtr)}</textarea><p class="mut" style="font-size:13.5px;margin:6px 0 0">Campos: {nome} {num} {inst} {valor} {data} {dias} {saldo} {montante} {total} {freq} {fim} {recibo} {inst_nome}</p></div>
+ <div class="w" style="border-top:1px solid var(--ln);padding-top:14px"><label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" name="autoEmail" ${c.autoEmail?'checked':''} style="width:20px;min-height:20px"> Enviar emails automáticos aos clientes todos os dias</label>
+ <p class="mut" style="font-size:14px;margin:6px 0 0">Todas as manhãs, vai um lembrete ${c.aviso} dias antes do vencimento e no próprio dia, e um aviso de atraso no 1.º dia depois da tolerância e depois de 7 em 7 dias. Só para clientes com email que aceitam avisos automáticos. O envio é feito pelo servidor (Supabase + Brevo), mesmo com o computador desligado.</p>
+ <p class="mut" style="font-size:14px;margin:6px 0 0">${can('admin')?'<span style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px"><button type="button" class="btn s g" data-act="simular">Ver os envios de hoje</button><button type="button" class="btn s g" data-act="enviarAgora">Enviar agora</button></span>':''}WhatsApp e SMS automáticos precisam de um serviço de envio pago (por exemplo Bird, Sent ou Twilio, com um número verificado). Até lá, o envio por estes canais faz-se com um clique em Alertas, incluindo o modo “Avisar em sequência”.</p></div>
+ </div>${dis?'':'<div class="acts"><button class="btn">Guardar definições</button></div>'}</fieldset></form>
+ <div class="card"><h2>Cópia de segurança</h2><p class="mut">No plano gratuito do Supabase não há cópias automáticas: copie todos os dados uma vez por semana e guarde o texto num ficheiro seguro. No plano Pro, o Supabase faz cópias diárias. Pode também importar uma cópia — incluindo a da versão anterior do sistema.</p>
+ <div class="acts"><button class="btn g" data-act="backup">Copiar todos os dados</button><button class="btn g" data-act="csv">Copiar empréstimos (CSV para Excel)</button>${can('admin')?'<button class="btn g" data-act="restaurar">Importar cópia</button>':''}</div></div>
+ ${can('admin')?'<div class="card"><h2>Zona de cuidado</h2><p class="mut">Apaga clientes, empréstimos, pagamentos, caixa e registo. Utilizadores e definições ficam.</p><button class="btn d" data-act="limpar">Apagar todos os dados</button></div>':''}`}
+};
+function li(a){const c=cli(a.l.clienteId);return `<li><div><b>${esc(c.nome)}</b><span class="mut">${esc(a.l.num)} · prestação ${a.x.k}/${a.l.n} · ${a.t==='atraso'?`<span class="red">${a.d} dias de atraso</span>`:a.t==='hoje'?'vence hoje':'vence '+fd(a.x.data)}</span></div><span class="n"><b>${mt(a.x.falta)}</b></span></li>`}
+let SIM={c:0,r:0,d:2,e:3000,n:12};
+function initSim(){const A=activos();SIM={c:Math.round(sum(A,l=>st(l).capDev)+caixaSaldo()),r:+db.cfg.taxa||10,d:2,e:3000,n:12}}
+function simOut(){const g=SIM;let c=+g.c||0;const rows=[],n=Math.min(60,Math.max(1,+g.n||12));
+ for(let i=1;i<=n;i++){const j=c*(+g.r||0)/100,p=c*(+g.d||0)/100,l=j-p-(+g.e||0);c=Math.max(0,c+l);rows.push({i,j,p,l,c})}
+ const mx=Math.max(1,...rows.map(x=>x.c)),start=+g.c||0,step=Math.ceil(n/12);
+ const it=rows.filter((x,i)=>(i+1)%step===0||i===rows.length-1).map(x=>({l:'M'+x.i,v:x.c,s:kfmt(x.c),t:'Mês '+x.i,h:[{v:x.c}]}));
+ const last=rows[rows.length-1];
+ return `<div class="sim" style="margin:4px 0 18px"><div><span>Capital ao fim de ${n} meses</span><b>${mt0(last.c)}</b></div><div><span>Crescimento</span><b class="${last.c>=start?'ok':'red'}">${start?((last.c/start-1)*100).toFixed(1).replace('.',','):'0'}%</b></div><div><span>Lucro médio mensal</span><b>${mt0(sum(rows,x=>x.l)/n)}</b></div></div>${bars(it,mx)}
+ <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Ver mês a mês</summary><div class="scroll"><table><thead><tr><th>Mês</th><th class="n">Juros</th><th class="n">Perdas</th><th class="n">Lucro</th><th class="n">Capital</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.i}</td><td class="n">${mt0(x.j)}</td><td class="n">${mt0(x.p)}</td><td class="n ${x.l<0?'red':''}">${mt0(x.l)}</td><td class="n"><b>${mt0(x.c)}</b></td></tr>`).join('')}</tbody></table></div></details>`}
+
+/* ---------- mensagens ---------- */
+const CAN={whatsapp:'WhatsApp',sms:'SMS',email:'Email'},TIPO={lembrete:'Lembrete',atraso:'Aviso de atraso',recibo:'Recibo',novo:'Empréstimo aprovado'};
+const fill=(t,v)=>String(t||'').replace(/\{(\w+)\}/g,(m,k)=>v[k]??m);
+function mkMsg(tipo,l,x,p){const c=cli(l.clienteId),o=st(l),s=o.s,v={nome:c.nome.split(' ')[0],num:l.num,inst:x?x.k+'/'+l.n:'',valor:x?mt(x.falta):'',data:x?fd(x.data):'',dias:x?Math.abs(diff(TODAY,x.data)):'',saldo:mt(o.saldo),montante:mt(l.valor),total:mt(o.total),freq:FREQ[l.freq].l.toLowerCase(),fim:fd(s[s.length-1]?.data),inst_nome:db.cfg.nome};
+ let txt,ass;
+ if(tipo==='recibo'){v.valor=mt(+p.valor+(+p.multa||0));v.recibo=p.num;txt=fill(db.cfg.tPag,v)+'\n\n'+recibo(p);ass='Recibo '+p.num+' — '+db.cfg.nome}
+ else if(tipo==='novo'){v.valor=mt(o.prest);v.data=fd(s[0]?.data);txt=fill(db.cfg.tNovo,v)+'\n\nPlano de prestações:\n'+s.map(y=>`${y.k}. ${fd(y.data)} — ${mt(y.total)}`).join('\n');ass='Empréstimo '+l.num+' aprovado — '+db.cfg.nome}
+ else{txt=fill(tipo==='atraso'?db.cfg.tAtr:db.cfg.tLemb,v);ass=(tipo==='atraso'?'Prestação em atraso':'Lembrete de pagamento')+' — '+l.num}
+ return{tipo,c,l,x,p,txt,ass}}
+function gm(to,su,b){return to?'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+encodeURIComponent(su)+'&body='+encodeURIComponent(b):''}
+function chans(m,small){const c=m.c,k=small?'btn s':'btn',key=MSGS.push(m)-1,pref=c.canal||'whatsapp',cl=ch=>k+(ch===pref?'':' g');
+ const w=wa(c.tel,m.txt),e=gm(c.email,m.ass,m.txt);
+ return (w?`<a class="${cl('whatsapp')}" href="${esc(w)}" target="_blank" rel="noopener" data-m="${key}" data-c="whatsapp">WhatsApp</a>`:'')+(c.tel?`<button class="${cl('sms')}" data-act="sms" data-id="${key}">SMS</button>`:'')+(e?`<a class="${cl('email')}" href="${esc(e)}" target="_blank" rel="noopener" data-m="${key}" data-c="email">Email</a>`:'')+(!c.tel&&!c.email?'<span class="mut">Sem contactos</span>':'')}
+const ultimo=(l,k)=>db.notif.find(n=>n.l===l.id&&n.k===k);
+const avisadoHoje=(l,k)=>{const n=ultimo(l,k);return n&&n.t.slice(0,10)===TODAY};
+function mark(m,canal){ins('notif',{c:m.c.id,l:m.l.id,k:m.x?m.x.k:null,num:m.p?m.p.num:'',tipo:m.tipo,canal}).then(()=>{if(!QUEUE)softRender()}).catch(e=>toast(errMsg(e)));if(QUEUE){setTimeout(()=>{QUEUE.i++;showQ()},350)}else if(ov.classList.contains('open'))toast('Aviso registado.')}
+function showQ(){const Q=QUEUE;if(!Q)return;if(Q.i>=Q.list.length){QUEUE=null;close();render();toast('Sequência terminada.');return}
+ const a=Q.list[Q.i],m=mkMsg(a.t==='atraso'?'atraso':'lembrete',a.l,a.x),c=m.c;
+ md.innerHTML=`<div class="mdh"><h2>Aviso ${Q.i+1} de ${Q.list.length}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+ <div class="dl"><div><span>Cliente</span><b>${esc(c.nome)}</b></div><div><span>Contacto</span><b>${esc(c.tel)||'—'}</b></div><div><span>Em falta</span><b class="${a.t==='atraso'?'red':''}">${mt(a.x.falta)}</b></div><div><span>Vencimento</span><b>${fd(a.x.data)}</b></div></div>
+ <pre class="rec">${esc(m.txt)}</pre><p class="mut" style="font-size:14px">Ao escolher um canal, a mensagem abre pronta a enviar e passa ao cliente seguinte.</p>
+ <div class="acts">${chans(m)}<button class="btn g" data-act="qSkip">Saltar</button></div>`;ov.classList.add('open')}
+function wa(tel,t){let d=String(tel||'').replace(/\D/g,'');if(!d)return'';if(d.length===9)d='258'+d;return 'https://wa.me/'+d+'?text='+encodeURIComponent(t)}
+function recibo(p){const l=db.loans.find(x=>x.id===p.loanId)||{},o=st(l),c=cli(l.clienteId);
+ return `${db.cfg.nome.toUpperCase()}\nRECIBO ${p.num}\n\nCliente: ${c.nome}\nEmpréstimo: ${l.num}\nData: ${fd(p.data)}\nMétodo: ${p.metodo}\n\nValor pago: ${mt(p.valor)}${+p.multa?`\nMulta: ${mt(p.multa)}\nTotal recebido: ${mt(+p.valor+(+p.multa))}`:''}\n\nTotal já pago: ${mt(o.pago)} de ${mt(o.total)}\nSaldo em dívida: ${mt(o.saldo)}${o.next?`\nPróxima prestação: ${fd(o.next.data)} — ${mt(o.next.falta)}`:''}\n\nRecebido por: ${usr(p.por)}`}
+
+/* ---------- janelas ---------- */
+const ov=$('#ov'),md=$('#md');
+function open(title,body){md.innerHTML=`<div class="mdh"><h2>${title}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>${body}`;ov.classList.add('open');setTimeout(()=>{const f=md.querySelector('input:not([type=hidden]),select');if(f)f.focus()},30)}
+function close(){const q=QUEUE;QUEUE=null;ov.classList.remove('open');md.innerHTML='';if(q)render()}
+ov.addEventListener('click',e=>{if(e.target===ov)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('open'))close()});
+function toast(t){const x=$('#toast');x.textContent=t;x.classList.add('on');clearTimeout(x._t);x._t=setTimeout(()=>x.classList.remove('on'),3200)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copiado.')}catch(e){open('Copiar texto',`<p class="mut">Seleccione e copie o texto abaixo.</p><textarea style="min-height:240px" readonly>${esc(t)}</textarea>`);const a=md.querySelector('textarea');a.focus();a.select()}}
+const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('');
+
+function formCli(c){c=c||{};open(c.id?'Editar cliente':'Novo cliente',`<form data-f="cli"><input type="hidden" name="id" value="${esc(c.id||'')}"><div class="fg">
+ <div class="w"><label>Nome completo</label><input name="nome" required value="${esc(c.nome)}"></div>
+ <div><label>Telefone</label><input name="tel" type="tel" placeholder="84 123 4567" value="${esc(c.tel)}"></div><div><label>Documento (BI / NUIT)</label><input name="doc" value="${esc(c.doc)}"></div>
+ <div><label>Email</label><input name="email" type="email" placeholder="opcional" value="${esc(c.email)}"></div><div><label>Canal preferido para avisos</label><select name="canal">${opt(Object.entries(CAN),c.canal||'whatsapp')}</select></div>
+ <div><label>Actividade / negócio</label><input name="actividade" value="${esc(c.actividade)}"></div><div><label>Morada</label><input name="morada" value="${esc(c.morada)}"></div>
+ <div class="w"><label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" name="notif" ${c.notif!==false?'checked':''} style="width:20px;min-height:20px"> Aceita receber avisos automáticos</label></div>
+ <div class="w"><label>Notas</label><textarea name="notas">${esc(c.notas)}</textarea></div></div>
+ <div class="acts"><button class="btn">Guardar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`)}
+function formEmp(cid){const c=db.cfg;if(!db.clientes.length){toast('Registe primeiro um cliente.');return formCli()}
+ open('Novo empréstimo',`<form data-f="emp" id="empF"><div class="fg">
+ <div class="w"><label>Cliente</label><select name="clienteId" required>${opt(db.clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(x=>[x.id,x.nome+(x.tel?' · '+x.tel:'')]),cid)}</select></div>
+ <div><label>Valor (${esc(cur())})</label><input name="valor" type="number" min="0" step="any" required value="10000"></div><div><label>Juro (% ao mês)</label><input name="taxa" type="number" min="0" step="any" value="${c.taxa}"></div>
+ <div><label>Frequência</label><select name="freq">${opt(Object.entries(FREQ).map(([k,v])=>[k,v.l]),c.freq)}</select></div><div><label>Nº de prestações</label><input name="n" type="number" min="1" max="120" value="${c.n}"></div>
+ <div><label>Método de juro</label><select name="metodo">${opt(Object.entries(MET),c.metodo)}</select></div><div><label>Data do desembolso</label><input name="inicio" type="date" required value="${TODAY}"></div>
+ <div><label>Taxa de processamento (%)</label><input name="proc" type="number" min="0" step="any" value="${c.proc}"></div><div><label>Finalidade</label><input name="finalidade" placeholder="Ex.: compra de stock"></div>
+ </div><div id="simbox"></div>
+ <div class="acts"><button class="btn">Aprovar e desembolsar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`);simEmp()}
+function simEmp(){const f=$('#empF');if(!f)return;const v=Object.fromEntries(new FormData(f)),l={...v,valor:+v.valor||0,inicio:v.inicio||TODAY},s=sched(l),tot=sum(s,x=>x.total),fee=l.valor*(+v.proc||0)/100,cx=caixaSaldo();
+ $('#simbox').innerHTML=`<div class="sim"><div><span>Prestação</span><b>${mt(s[0]?.total||0)}</b></div><div><span>Total de juros</span><b>${mt(tot-l.valor)}</b></div><div><span>Total a devolver</span><b>${mt(tot)}</b></div><div><span>Taxa de processamento</span><b>${mt(fee)}</b></div><div><span>Última prestação</span><b>${fd(s[s.length-1]?.data)}</b></div></div>${l.valor>cx?`<p class="red" style="margin:10px 0 0">Atenção: o saldo em caixa (${mt(cx)}) é inferior ao valor do empréstimo.</p>`:''}
+ <details style="margin-top:10px"><summary style="cursor:pointer;min-height:40px;display:flex;align-items:center">Ver plano de prestações</summary><div class="scroll"><table><thead><tr><th>#</th><th>Data</th><th class="n">Capital</th><th class="n">Juro</th><th class="n">Prestação</th></tr></thead><tbody>${s.map(x=>`<tr><td>${x.k}</td><td>${fd(x.data)}</td><td class="n">${mt(x.capital)}</td><td class="n">${mt(x.juro)}</td><td class="n">${mt(x.total)}</td></tr>`).join('')}</tbody></table></div></details>`}
+function formPag(lid){const A=activos();if(!A.length)return toast('Não há empréstimos activos.');
+ open('Registar pagamento',`<form data-f="pag" id="pagF"><div class="fg">
+ <div class="w"><label>Empréstimo</label><select name="loanId" required>${opt(A.sort((a,b)=>cli(a.clienteId).nome.localeCompare(cli(b.clienteId).nome)).map(l=>[l.id,cli(l.clienteId).nome+' — '+l.num]),lid||A[0].id)}</select></div>
+ <div class="w" id="pagInfo"></div>
+ <div><label>Valor da prestação (${esc(cur())})</label><input name="valor" type="number" min="0.01" step="any" required></div><div><label>Multa cobrada</label><input name="multa" type="number" min="0" step="any" value="0"></div>
+ <div><label>Data</label><input name="data" type="date" required value="${TODAY}"></div><div><label>Método</label><select name="metodo">${opt(['Dinheiro','M-Pesa','e-Mola','mKesh','Transferência bancária'].map(x=>[x,x]),'Dinheiro')}</select></div>
+ <div class="w"><label>Nota (opcional)</label><input name="nota"></div></div>
+ <div class="acts"><button class="btn">Confirmar e emitir recibo</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`);pagInfo(true)}
+function pagInfo(fill){const f=$('#pagF');if(!f)return;const l=db.loans.find(x=>x.id===f.elements.loanId.value),o=st(l),due=o.prox;
+ $('#pagInfo').innerHTML=`<div class="sim" style="margin:0"><div><span>Próxima prestação</span><b>${due?mt(due.falta):'—'}</b></div><div><span>Vencimento</span><b class="${o.atraso>0?'red':''}">${due?fd(due.data):'—'}</b></div><div><span>Vencido em atraso</span><b class="${o.venc?'red':''}">${mt(o.venc)}</b></div><div><span>Multa sugerida</span><b>${mt(o.mSug)}</b></div><div><span>Saldo total</span><b>${mt(o.saldo)}</b></div></div>`;
+ if(fill){f.elements.valor.value=(o.venc>0?o.venc:due?due.falta:0).toFixed(2);f.elements.multa.value=o.mSug.toFixed(2)}}
+function verCli(id){const c=db.clientes.find(x=>x.id===id);if(!c)return;const ls=db.loans.filter(l=>l.clienteId===id);
+ open(esc(c.nome),`<div class="dl"><div><span>Telefone</span><b>${esc(c.tel)||'—'}</b></div><div><span>Documento</span><b>${esc(c.doc)||'—'}</b></div><div><span>Actividade</span><b>${esc(c.actividade)||'—'}</b></div><div><span>Morada</span><b>${esc(c.morada)||'—'}</b></div><div><span>Email</span><b>${esc(c.email)||'—'}</b></div><div><span>Avisos</span><b>${CAN[c.canal||'whatsapp']}${c.notif===false?' · sem automáticos':''}</b></div><div><span>Total já emprestado</span><b>${mt(sum(ls.filter(l=>l.estado!=='cancelado'),l=>l.valor))}</b></div><div><span>Cliente desde</span><b>${fd(c.criado)}</b></div></div>
+ ${c.notas?`<p>${esc(c.notas)}</p>`:''}<h2 style="font-size:17px">Empréstimos</h2>${ls.length?`<ul class="list">${ls.map(l=>{const o=st(l);return `<li class="cl" data-act="verEmp" data-id="${l.id}" style="cursor:pointer"><div><b>${esc(l.num)} · ${mt(l.valor)}</b><span class="mut">${fd(l.inicio)} · saldo ${mt(o.saldo)}</span></div>${tag(o.estado)}</li>`}).join('')}</ul>`:'<p class="empty">Ainda sem empréstimos.</p>'}
+ ${(()=>{const ns=db.notif.filter(n=>n.c===id).slice(0,8);return ns.length?`<h2 style="font-size:17px;margin-top:20px">Últimos avisos</h2><ul class="list">${ns.map(n=>`<li><div><b>${TIPO[n.tipo]||''}</b><span class="mut">${esc(CAN[n.canal]||'')} · ${n.automatico?'Automático':esc(usr(n.por))}</span></div><span class="mut">${fd(n.t.slice(0,10))}</span></li>`).join('')}</ul>`:''})()}
+ <div class="acts">${can()?`<button class="btn" data-act="novoEmp" data-id="${id}">Novo empréstimo</button><button class="btn g" data-act="editCli" data-id="${id}">Editar</button>`:''}${can('admin')&&!ls.length?`<button class="btn d" data-act="delCli" data-id="${id}">Apagar cliente</button>`:''}</div>`)}
+function verEmp(id){const l=db.loans.find(x=>x.id===id);if(!l)return;const o=st(l),c=cli(l.clienteId);
+ open(`${esc(l.num)} · ${esc(c.nome)} ${tag(o.estado)}`,`<div class="dl"><div><span>Valor emprestado</span><b>${mt(l.valor)}</b></div><div><span>Juro</span><b>${l.taxa}% ao mês</b></div><div><span>Método</span><b>${l.metodo==='flat'?'Juro fixo':'Decrescente'}</b></div><div><span>Prestações</span><b>${l.n} × ${FREQ[l.freq].l.toLowerCase()}</b></div><div><span>Total a devolver</span><b>${mt(o.total)}</b></div><div><span>Já pago</span><b>${mt(o.pago)}</b></div><div><span>Saldo em dívida</span><b>${mt(o.saldo)}</b></div><div><span>Multas cobradas</span><b>${mt(o.multas)}</b></div></div>
+ <div class="bar" style="height:8px;margin-bottom:6px"><i style="width:${o.pct}%"></i></div><p class="mut" style="margin:0 0 16px;font-size:14px">${Math.round(o.pct)}% pago · desembolsado a ${fd(l.inicio)} por ${esc(usr(l.por))}${l.finalidade?' · '+esc(l.finalidade):''}</p>
+ <h2 style="font-size:17px">Plano de prestações</h2><div class="scroll"><table><thead><tr><th>#</th><th>Vencimento</th><th class="n">Prestação</th><th class="n">Pago</th><th>Situação</th></tr></thead><tbody>${o.s.map(x=>{const lt=x.falta>0.009&&x.data<TODAY;return `<tr><td>${x.k}</td><td>${fd(x.data)}</td><td class="n">${mt(x.total)}</td><td class="n">${mt(x.pago)}</td><td>${x.falta<=0.009?'<span class="ok">Paga</span>':lt?`<span class="red">Atraso ${diff(TODAY,x.data)} d</span>`:x.pago>0?'Parcial':'<span class="mut">Por pagar</span>'}</td></tr>`}).join('')}</tbody></table></div>
+ ${o.ps.length?`<h2 style="font-size:17px;margin-top:20px">Pagamentos</h2><ul class="list">${o.ps.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(p=>`<li class="cl" data-act="verRec" data-id="${p.id}" style="cursor:pointer"><div><b>${esc(p.num)} · ${mt(+p.valor+(+p.multa||0))}</b><span class="mut">${fd(p.data)} · ${esc(p.metodo)} · ${esc(usr(p.por))}</span></div><span class="mut">Recibo</span></li>`).join('')}</ul>`:''}
+ <div class="acts">${can()&&['emdia','atraso'].includes(o.estado)?`<button class="btn" data-act="novoPag" data-id="${id}">Registar pagamento</button>`:''}${o.prox&&['emdia','atraso'].includes(o.estado)?`<button class="btn g" data-act="avisar" data-id="${id}" data-k="${o.prox.k}">Avisar próxima prestação</button>`:''}${o.estado!=='cancelado'?`<button class="btn g" data-act="avisar" data-id="${id}" data-k="novo">Enviar plano ao cliente</button>`:''}<button class="btn g" data-act="verCli" data-id="${l.clienteId}">Ver cliente</button>${can('admin')&&o.estado!=='cancelado'&&!o.ps.length?`<button class="btn d" data-act="cancEmp" data-id="${id}">Cancelar empréstimo</button>`:''}</div>`)}
+function verRec(id){const p=db.pays.find(x=>x.id===id);if(!p)return;const t=recibo(p);
+ open('Recibo '+esc(p.num),`<pre class="rec">${esc(t)}</pre><p class="mut" style="font-size:14px;margin:0">Enviar o recibo ao cliente:</p><div class="acts" style="margin-top:8px"><button class="btn g" data-act="copyTxt">Copiar</button>${(()=>{const l=db.loans.find(x=>x.id===p.loanId);return l?chans(mkMsg('recibo',l,null,p)):''})()}${can('admin')?`<button class="btn d" data-act="delPag" data-id="${id}">Anular pagamento</button>`:''}</div>`);md._txt=t}
+function confirmBox(t,txt,btn,fn){open(t,`<p>${txt}</p><div class="acts"><button class="btn d" data-act="ok">${btn}</button><button class="btn g" data-act="close">Voltar</button></div>`);md._ok=fn}
+
+/* ---------- acções ---------- */
+const ACT={
+ close,novoCli:()=>formCli(),editCli:id=>formCli(db.clientes.find(c=>c.id===id)),verCli,verEmp,verRec,
+ novoEmp:id=>formEmp(id),novoPag:id=>formPag(id),
+ fEmp:id=>{F.empF=id;render()},
+ avisar:(id,b)=>{const l=db.loans.find(x=>x.id===id),tp=b.dataset.k;let m;if(tp==='novo')m=mkMsg('novo',l);else{const x=st(l).s.find(s=>s.k==tp);m=mkMsg(x.data<TODAY?'atraso':'lembrete',l,x)}
+  open((TIPO[m.tipo])+' · '+esc(m.c.nome),`<pre class="rec">${esc(m.txt)}</pre><div class="acts">${chans(m)}</div>${!m.c.email?'<p class="mut" style="font-size:14px">Registe o email do cliente para poder avisá-lo também por email.</p>':''}`)},
+ sms:id=>{const m=MSGS[+id];if(!m)return;copy(m.txt);toast('Mensagem copiada — cole-a numa SMS para '+m.c.tel);mark(m,'sms')},
+ fila:()=>{const list=alertas().filter(a=>!avisadoHoje(a.l,a.x.k));if(!list.length)return toast('Todos já foram avisados hoje.');QUEUE={list,i:0};showQ()},
+ qSkip:()=>{if(QUEUE){QUEUE.i++;showQ()}},
+ copyTxt:()=>copy(md._txt||''),
+ ok:()=>{const f=md._ok;close();f&&f()},
+ delCli:id=>{const c=db.clientes.find(x=>x.id===id);confirmBox('Apagar cliente','Este cliente será removido definitivamente.','Apagar',()=>run(()=>del('clientes',id),'Apagou o cliente '+c.nome))},
+ cancEmp:id=>{const l=db.loans.find(x=>x.id===id);confirmBox('Cancelar empréstimo','O empréstimo fica marcado como cancelado e o valor volta ao caixa.','Cancelar empréstimo',()=>run(()=>upd('loans',id,{estado:'cancelado'}),'Cancelou o empréstimo '+l.num))},
+ delPag:id=>{const p=db.pays.find(x=>x.id===id);confirmBox('Anular pagamento','O pagamento será removido e o saldo do empréstimo volta a subir.','Anular',()=>run(()=>del('pays',id),'Anulou o pagamento '+p.num))},
+ novoMov:()=>open('Novo movimento de caixa',`<form data-f="mov"><div class="fg"><div><label>Tipo</label><select name="tipo">${opt([['capital','Entrada de capital'],['despesa','Despesa'],['retirada','Retirada de sócio']],'capital')}</select></div><div><label>Valor (${esc(cur())})</label><input name="valor" type="number" min="0.01" step="any" required></div><div><label>Data</label><input name="data" type="date" value="${TODAY}" required></div><div><label>Descrição</label><input name="desc" required placeholder="Ex.: renda do escritório"></div></div><div class="acts"><button class="btn">Guardar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`),
+ delMov:id=>confirmBox('Apagar movimento','Este movimento de caixa será removido.','Apagar',()=>run(()=>del('caixa',id),'Apagou um movimento de caixa')),
+ editUsr:id=>formUsr(db.users.find(u=>u.id===id)),
+ aprovar:id=>{const u=db.users.find(x=>x.id===id);run(()=>upd('users',id,{activo:true}),'Aprovou o utilizador '+u.nome).then(r=>{if(r)toast(u.nome+' já pode entrar.')})},
+ convidar:()=>{const link=location.origin+location.pathname;open('Convidar pessoa',`<ol style="padding-left:20px;margin-top:0"><li>Envie este link à pessoa: <b style="overflow-wrap:anywhere">${esc(link)}</b></li><li>Ela carrega em “Criar conta” e confirma o email.</li><li>A conta aparece aqui como “Por aprovar”. Carregue em <b>Aprovar</b> e escolha o papel em <b>Editar</b>.</li></ol><div class="acts"><button class="btn" data-act="copyTxt">Copiar link</button><a class="btn g" href="https://wa.me/?text=${encodeURIComponent('Olá! Este é o link do sistema de microcrédito. Crie a sua conta e eu aprovo: '+link)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>`);md._txt=link},
+ sair:()=>sb.auth.signOut(),
+ simular:()=>fnAvisos({simular:true}).then(r=>{if(!r)return;open('Envios automáticos de hoje',r.aEnviar?`<p>${r.aEnviar} email(s) a enviar hoje (${fd(r.hoje)}):</p><ul class="list">${r.lista.map(x=>`<li><div><b>${esc(x.cliente)} · ${esc(x.emprestimo)}</b><span class="mut">${esc(x.para)} · ${esc(TIPO[x.tipo]||x.tipo)}</span></div></li>`).join('')}</ul>`:'<p>Hoje não há emails automáticos a enviar.</p>')}),
+ enviarAgora:()=>confirmBox('Enviar agora','Envia já os emails de hoje que ainda não foram enviados. Os que já saíram hoje não são repetidos.','Enviar',()=>fnAvisos({}).then(r=>{if(!r)return;toast(r.motivo||`${r.enviados} email(s) enviados${r.falhas&&r.falhas.length?', '+r.falhas.length+' falharam':''}.`);loadAll().then(()=>render())})),
+ backup:()=>{const {cfg,clientes,loans,pays,caixa,notif,log}=db;copy(JSON.stringify({versao:2,exportado:new Date().toISOString(),cfg,clientes,loans,pays,caixa,notif,log},null,1))},
+ csv:()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';copy(['Nº;Cliente;Telefone;Valor;Juro %/mês;Método;Frequência;Prestações;Início;Total;Pago;Saldo;Estado'].concat(db.loans.map(l=>{const o=st(l),c=cli(l.clienteId);return [l.num,c.nome,c.tel,l.valor,l.taxa,l.metodo,l.freq,l.n,l.inicio,o.total,o.pago,o.saldo,EST[o.estado]].map(q).join(';')})).join('\n'))},
+ restaurar:()=>open('Importar cópia',`<form data-f="rest"><label for="rj">Cole aqui o texto copiado em “Copiar todos os dados” (nesta versão ou na versão anterior)</label><textarea id="rj" name="j" style="min-height:200px" required></textarea><p class="red">Isto apaga os dados actuais e substitui-os pelos da cópia. Os utilizadores mantêm-se.</p><div class="acts"><button class="btn d">Restaurar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`),
+ limpar:()=>confirmBox('Apagar todos os dados','Todos os clientes, empréstimos, pagamentos, movimentos e avisos serão apagados definitivamente. Utilizadores e definições ficam. Faça antes uma cópia.','Apagar tudo',()=>run(async()=>{const {error}=await sb.rpc('apagar_dados');if(error)throw error;await loadAll();return 1},'Apagou todos os dados'))
+};
+function formUsr(u){if(!u)return;open('Editar utilizador',`<form data-f="usr"><input type="hidden" name="id" value="${esc(u.id)}"><div class="fg"><div class="w"><label>Nome</label><input name="nome" required value="${esc(u.nome)}"></div><div><label>Papel</label><select name="papel">${opt(['Administrador','Agente','Consulta'].map(x=>[x,x]),u.papel)}</select></div><div><label>Telefone</label><input name="tel" value="${esc(u.tel)}"></div><div class="w"><p class="mut" style="margin:0">Email de entrada: ${esc(u.email)}</p></div><div class="w"><label style="display:flex;gap:10px;align-items:center;font-weight:500"><input type="checkbox" name="activo" ${u.activo?'checked':''} style="width:20px;min-height:20px"> Activo (pode entrar no sistema)</label></div></div><div class="acts"><button class="btn">Guardar</button><button type="button" class="btn g" data-act="close">Cancelar</button></div></form>`)}
+const FORMS={
+ async cli(v){v.notif=!!v.notif;const id=v.id;delete v.id;
+  if(id){if(await run(()=>upd('clientes',id,v),'Editou o cliente '+v.nome)){close();verCli(id)}}
+  else{const r=await run(()=>ins('clientes',{...v,criado:TODAY}),'Registou o cliente '+v.nome);if(r){close();verCli(r.id)}}},
+ async emp(v){const c=cli(v.clienteId);const r=await run(()=>ins('loans',{clienteId:v.clienteId,valor:+v.valor,taxa:+v.taxa||0,metodo:v.metodo,freq:v.freq,n:+v.n,inicio:v.inicio,proc:+v.proc||0,finalidade:v.finalidade||'',estado:'activo',criado:TODAY}),r=>`Criou o empréstimo ${r.num} para ${c.nome}`);if(r){close();verEmp(r.id)}},
+ async pag(v){const l=db.loans.find(x=>x.id===v.loanId),c=cli(l.clienteId);const r=await run(()=>ins('pays',{loanId:v.loanId,data:v.data,valor:r2(v.valor),multa:r2(v.multa),metodo:v.metodo,nota:v.nota||''}),r=>`Registou o pagamento ${r.num} de ${c.nome}`);if(r){close();verRec(r.id)}},
+ async mov(v){if(await run(()=>ins('caixa',{data:v.data,tipo:v.tipo,valor:r2(v.valor),desc:v.desc}),'Registou movimento de caixa: '+v.desc))close()},
+ async usr(v){const id=v.id,patch={nome:v.nome,papel:v.papel,tel:v.tel||'',activo:!!v.activo};if(id===meU().id&&(!patch.activo||patch.papel!=='Administrador')&&!db.users.some(u=>u.id!==id&&u.activo&&u.papel==='Administrador'))return toast('Tem de existir pelo menos um administrador activo.');
+  if(await run(()=>upd('users',id,patch),'Editou o utilizador '+v.nome)){if(id===meU().id)ME=db.users.find(u=>u.id===id);close();render()}},
+ async cfg(v){v.autoEmail=!!v.autoEmail;['taxa','n','proc','multa','carencia','aviso'].forEach(k=>v[k]=+v[k]||0);const dados={...db.cfg,...v};
+  if(await run(async()=>{const {error}=await sb.from('config').update({dados}).eq('id',1);if(error)throw error;db.cfg=dados},'Alterou as definições'))toast('Definições guardadas.')},
+ async rest(v){let d;try{d=JSON.parse(v.j);if(!Array.isArray(d.clientes)||!Array.isArray(d.loans))throw 0}catch(e){return toast('O texto colado não é uma cópia válida.')}
+  const r=await run(()=>importar(d),'Importou uma cópia de segurança');if(r){close();toast(`Importados ${r.c} clientes, ${r.l} empréstimos e ${r.p} pagamentos.`)}}
+};
+async function importar(d){
+ const put=async(k,rows,keep)=>{for(let i=0;i<rows.length;i+=200){const {error}=await sb.from(TB[k][0]).insert(rows.slice(i,i+200).map(o=>toRow(k,o,keep)));if(error)throw error}};
+ const toIso=t=>{if(!t)return new Date().toISOString();const x=new Date(String(t).length<=16?t+':00':t);return isNaN(x)?new Date().toISOString():x.toISOString()};
+ let {error}=await sb.rpc('apagar_dados');if(error)throw error;
+ const C={},L={};
+ const cs=d.clientes.map(c=>{const id=newId();C[c.id]=id;return{id,nome:c.nome||'(sem nome)',tel:c.tel||'',email:c.email||'',doc:c.doc||'',actividade:c.actividade||'',morada:c.morada||'',notas:c.notas||'',canal:CAN[c.canal]?c.canal:'whatsapp',notif:c.notif!==false,criado:c.criado||TODAY}});
+ await put('clientes',cs,['id']);
+ const ls=d.loans.filter(l=>C[l.clienteId]).map(l=>{const id=newId();L[l.id]=id;return{id,num:l.num,clienteId:C[l.clienteId],valor:+l.valor,taxa:+l.taxa||0,metodo:l.metodo==='decrescente'?'decrescente':'flat',freq:FREQ[l.freq]?l.freq:'mensal',n:+l.n||1,inicio:l.inicio,proc:+l.proc||0,finalidade:l.finalidade||'',estado:l.estado==='cancelado'?'cancelado':'activo',criado:l.criado||l.inicio}});
+ await put('loans',ls,['id','num']);
+ const ps=(d.pays||[]).filter(p=>L[p.loanId]&&+p.valor>0).map(p=>({num:p.num,loanId:L[p.loanId],data:p.data,valor:r2(p.valor),multa:r2(p.multa),metodo:p.metodo||'Dinheiro',nota:p.nota||''}));
+ await put('pays',ps,['num']);
+ await put('caixa',(d.caixa||[]).filter(k=>+k.valor>0&&['capital','despesa','retirada'].includes(k.tipo)).map(k=>({data:k.data,tipo:k.tipo,valor:r2(k.valor),desc:k.desc||''})));
+ await put('notif',(d.notif||[]).filter(n=>C[n.c]).map(n=>({t:toIso(n.t),c:C[n.c],l:L[n.l]||null,k:n.k??null,num:n.num||'',tipo:n.tipo||'lembrete',canal:n.canal||'whatsapp'})),['t']);
+ await put('log',(d.log||[]).slice(0,300).map(x=>({t:toIso(x.t),a:String(x.a||'')})),['t']);
+ if(d.cfg){const dados={...db.cfg,...d.cfg};({error}=await sb.from('config').update({dados}).eq('id',1));if(error)throw error}
+ ({error}=await sb.rpc('ajustar_numeracao'));if(error)throw error;
+ await loadAll();return{c:cs.length,l:ls.length,p:ps.length}}
+async function fnAvisos(body){document.body.classList.add('busy');try{const {data,error}=await sb.functions.invoke('avisos-diarios',{body});
+ if(error){let m=error.message||'';try{const j=await error.context.json();m=j.erro||m}catch(e){}if(/not found|404|Failed to send/i.test(m))m='A função de envio ainda não foi instalada no Supabase (veja o README, passo 6).';toast(m);return null}
+ if(data&&data.erro){toast(data.erro);return null}return data}catch(e){toast(errMsg(e));return null}finally{document.body.classList.remove('busy')}}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=ACT[b.dataset.act];if(!a)return;if(b.tagName==='A'&&b.getAttribute('href')?.startsWith('#'))e.preventDefault();e.preventDefault();a(b.dataset.id,b)});
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-m]');if(a){const m=MSGS[+a.dataset.m];if(m)mark(m,a.dataset.c)}},true);
+document.addEventListener('submit',e=>{const f=e.target.closest('form[data-f]');if(!f)return;e.preventDefault();if(!can(f.dataset.f==='cfg'||f.dataset.f==='usr'||f.dataset.f==='mov'||f.dataset.f==='rest'?'admin':'')){toast('Sem permissão para esta acção.');return}const fn=FORMS[f.dataset.f];if(fn)fn(Object.fromEntries(new FormData(f)),f)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='qCli'||t.id==='qEmp'||t.id==='qPag'){F[{qCli:'cli',qEmp:'emp',qPag:'pag'}[t.id]]=t.value;const p=t.selectionStart;render();const n=$('#'+t.id);n.focus();try{n.setSelectionRange(p,p)}catch(x){}}
+ else if(t.closest('#empF'))simEmp();
+ else if(t.closest('#simF')){SIM[t.name]=+t.value;$('#simOut').innerHTML=simOut()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='mPag'){F.pagM=t.value;render()}else if(t.name==='loanId'&&t.closest('#pagF'))pagInfo(true);else if(t.closest('#empF'))simEmp()});
+addEventListener('hashchange',()=>{close();render();scrollTo(0,0)});
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+boot();
+}
+</script>
+</body>
+</html>
