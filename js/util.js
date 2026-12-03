@@ -1,0 +1,44 @@
+"use strict";
+/* ---------- utilitários: datas, números, texto ---------- */
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
+let TODAY=iso(new Date());
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const addMonths=(s,n)=>{const d=pd(s),day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day,last));return iso(d)};
+const diff=(a,b)=>Math.round((pd(a)-pd(b))/864e5);
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const fd=s=>{if(!s)return'—';const d=pd(s);return pad(d.getDate())+' '+MES[d.getMonth()].slice(0,3)+' '+d.getFullYear()};
+const fdt=s=>s?fd(s.slice(0,10))+' '+String(s).slice(11,16):'—';
+const ym=s=>String(s).slice(0,7);
+const mlab=k=>MES[+k.slice(5,7)-1].slice(0,3);
+const mlong=k=>{const m=MES[+k.slice(5,7)-1];return m[0].toUpperCase()+m.slice(1)+' '+k.slice(0,4)};
+const endOfMonth=k=>{const d=pd(k+'-01');return iso(new Date(d.getFullYear(),d.getMonth()+1,0))};
+const r2=x=>Math.round((+x||0)*100)/100;
+const sum=(a,f)=>r2(a.reduce((s,x)=>s+(+f(x)||0),0));
+const cur=()=>(typeof db!=='undefined'&&db.cfg&&db.cfg.moeda)||'MT';
+const num=(x,dc)=>{const v=r2(x),neg=v<0,[i,f]=Math.abs(v).toFixed(dc).split('.');return(neg?'−':'')+i.replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(f?','+f:'')};
+const mt=x=>num(x,2)+' '+cur();
+const mt0=x=>num(Math.round(+x||0),0)+' '+cur();
+const pct=x=>(Math.round((+x||0)*10)/10).toFixed(1).replace('.',',')+'%';
+const kfmt=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+'M':v>=1e3?Math.round(v/1e3)+'k':Math.round(v)+'';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newId=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+const initials=n=>String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const snake=s=>s.replace(/[A-Z]/g,c=>'_'+c.toLowerCase());
+const camel=s=>s.replace(/_([a-z])/g,(m,c)=>c.toUpperCase());
+
+const FREQ={semanal:{l:'Semanal',p:52,due:(s,k)=>addDays(s,7*k)},quinzenal:{l:'Quinzenal',p:26,due:(s,k)=>addDays(s,14*k)},mensal:{l:'Mensal',p:12,due:(s,k)=>addMonths(s,k)}};
+const MET={flat:'Juro fixo (sobre o valor inicial)',decrescente:'Juro decrescente (sobre o saldo)'};
+const EST={emdia:'Em dia',atraso:'Em atraso',liquidado:'Liquidado',cancelado:'Cancelado'};
+const PEST={pendente:'Pendente',aprovado:'Aprovado',rejeitado:'Rejeitado',desembolsado:'Desembolsado',cancelado:'Cancelado'};
+const CAN={whatsapp:'WhatsApp',sms:'SMS',email:'Email'};
+const TIPO={lembrete:'Lembrete',atraso:'Aviso de atraso',recibo:'Recibo',novo:'Empréstimo aprovado'};
+const CLS={A:'Excelente',B:'Bom',C:'Atenção',D:'Alto risco',N:'Sem histórico',X:'Bloqueado'};
+const METODOS=['Dinheiro','M-Pesa','e-Mola','mKesh','Transferência bancária'];
+const DOCTIPOS=['BI / documento de identificação','NUIT','Comprovativo de residência','Foto do cliente','Foto do negócio','Contrato assinado','Garantia','Fiador','Outro'];
+
+const SYM=(c)=>`<svg class="sym" viewBox="0 0 120 120" aria-hidden="true"><path d="M46 46V80a17 17 0 0 1-34 0" fill="none" stroke="${c||'currentColor'}" stroke-width="16"/><path d="M96 14V80a17 17 0 0 1-34 0" fill="none" stroke="${c||'currentColor'}" stroke-width="16"/><circle cx="46" cy="22" r="10" fill="#ffe600" stroke="${c||'currentColor'}" stroke-width="3"/></svg>`;

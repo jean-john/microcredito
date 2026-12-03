@@ -1,106 +1,119 @@
-# JJ Microcrédito — sistema de gestão
+# JJ Microcrédito — sistema de gestão (versão 2)
 
-Sistema web para gerir um microcrédito: clientes, empréstimos, prestações, pagamentos e recibos, alertas de vencimento e atraso, avisos aos clientes por WhatsApp, SMS e email, projecções, caixa, utilizadores com papéis e registo de actividade.
+Sistema web para gerir um microcrédito de ponta a ponta:
 
-- **Site:** HTML/CSS/JS sem build, servido pelo GitHub Pages
-- **Base de dados e login:** Supabase (PostgreSQL + Auth + Realtime), com regras de acesso por papel
-- **Email automático:** Supabase Edge Function + Brevo, agendado todos os dias
+- **Pedidos de crédito** com análise de risco automática, parecer, aprovação por um administrador (opção dos "quatro olhos") e desembolso
+- **Clientes** com classificação de risco A–D pelo histórico de pagamentos, rendimento e taxa de esforço, limite de crédito, fiador, bloqueio e **documentos/fotos** (BI, negócio, contratos)
+- **Empréstimos e pagamentos**: plano de prestações, multas, recibos; pagamentos **nunca se apagam**, anulam-se com motivo
+- **Alertas e avisos** por WhatsApp, SMS e email, com envio automático diário por email
+- **Relatórios**: mensal (resultados, PAR30, carteira), por pessoa, extractos de cliente em PDF, exportação para Excel
+- **Segurança**: login com aprovação de contas, papéis, **verificação em dois passos (2FA)**, sessão que expira, confirmação da palavra-passe em acções críticas, **auditoria** completa de todas as alterações, validações na própria base de dados
+- **Caixa**, **projecções**, tempo real entre utilizadores e aviso quando a ligação à internet falha
+
+| Parte | Tecnologia |
+|---|---|
+| Site | HTML/CSS/JS sem build, GitHub Pages |
+| Base de dados, login, ficheiros | Supabase (PostgreSQL + Auth + Storage + Realtime) |
+| Email automático | Supabase Edge Function + Brevo |
 
 ```
-index.html                                   aplicação
-config.js                                    ligação ao Supabase (URL + anon key)
-supabase/schema.sql                          tabelas, regras de acesso, funções
-supabase/functions/avisos-diarios/index.ts   envio diário de emails
-supabase/agendar_emails.sql                  agendamento diário (07:37 Maputo)
+index.html, css/app.css, js/*.js     aplicação
+config.js                            ligação ao Supabase (URL + publishable key)
+vendor/supabase-2.119.1.js           biblioteca do Supabase (incluída, sem depender de CDN)
+supabase/schema.sql                  tabelas, regras de acesso, funções, auditoria, ficheiros
+supabase/functions/avisos-diarios/   envio diário de emails
+supabase/agendar_emails.sql          agendamento diário (07:37 Maputo)
 ```
 
 ---
 
-## Instalação (uma vez, cerca de 30 minutos)
+## Actualizar da versão 1 para a 2 (quem já tem o sistema a funcionar)
 
-### 1. Criar o projecto no Supabase
-1. Crie uma conta em [supabase.com](https://supabase.com) e um **New project**. Escolha uma palavra-passe forte para a base de dados e guarde-a.
-2. Espere 1–2 minutos até o projecto ficar pronto.
+1. **Supabase → SQL Editor → New query** → cole todo o `supabase/schema.sql` → **Run**. Os dados mantêm-se; o script acrescenta o que falta.
+2. Abra o site e recarregue a página (no telemóvel, feche e volte a abrir).
+3. Em **A minha conta**, active a **verificação em dois passos**: muito recomendado para administradores.
+4. Em **Definições → Risco e segurança**, reveja a taxa de esforço máxima, o tempo de sessão e a regra dos quatro olhos.
 
-### 2. Criar as tabelas e as regras de acesso
-1. No projecto: **SQL Editor → New query**.
-2. Cole todo o conteúdo de `supabase/schema.sql` e carregue em **Run**. Deve aparecer "Success".
+A partir da versão 2, os empréstimos novos nascem de um **pedido aprovado**. Os agentes fazem pedidos e os administradores aprovam.
 
-### 3. Ligar o site ao Supabase
-1. No Supabase: **Project Settings → API** (ou o botão **Connect**). Copie o **Project URL** e a **Publishable key** (`sb_publishable_…`; em projectos antigos, a *anon public key*). **Nunca use nem partilhe a Secret key (`sb_secret_…`).**
-2. Edite `config.js` aqui no GitHub (ícone do lápis), cole os dois valores e faça **Commit**.
+---
 
-> A *publishable key* pode ser pública. Quem não tiver conta aprovada não consegue ler nem alterar nada: as regras estão na base de dados.
+## Instalação de raiz (cerca de 30 minutos)
 
-### 4. Publicar no GitHub Pages
-1. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, ramo `main`, pasta `/ (root)`. Guarde.
-2. Depois de 1–2 minutos o site fica em `https://<utilizador>.github.io/<repositório>/`.
+### 1. Supabase
+1. Crie um projecto em [supabase.com](https://supabase.com).
+2. **SQL Editor → New query**: cole `supabase/schema.sql` → **Run**.
+3. **Authentication → URL Configuration**: em *Site URL* e *Redirect URLs* ponha o endereço do site (ex.: `https://jean-john.github.io/microcredito/`).
+4. **Authentication → Sign In / Providers → Email**: deixe *Confirm email* ligado. Ponha **Minimum password length = 10**.
+5. **Project Settings → API Keys**: copie o **Project URL** e a **Publishable key** (`sb_publishable_…`). **Nunca use nem partilhe a Secret key (`sb_secret_…`).**
 
-> O GitHub Pages num repositório **privado** exige o plano GitHub Pro. Num repositório público o código fica visível, mas **os dados não**: estão no Supabase, protegidos por login.
+### 2. Site
+1. Ponha os dois valores no `config.js`.
+2. **Settings → Pages**: *Deploy from a branch*, `main`, `/ (root)`.
 
-### 5. Endereço do site no Supabase (para os emails de confirmação e recuperação)
-**Authentication → URL Configuration**:
-- **Site URL:** o endereço do GitHub Pages.
-- **Redirect URLs:** acrescente o mesmo endereço.
-
-### 6. Primeira entrada
-1. Abra o site e carregue em **Criar conta**. **A primeira conta fica Administrador.**
-2. Confirme o email e entre.
-3. Se já usava a versão anterior, nessa versão vá a **Definições → Copiar todos os dados**. Depois, aqui, faça **Definições → Importar cópia** e cole o texto.
-4. Para juntar o sócio: **Utilizadores → Convidar pessoa**. Ele cria a conta e você carrega em **Aprovar** e escolhe o papel.
+### 3. Primeira entrada
+1. **Criar conta**. **A primeira conta fica Administrador.**
+2. Active a 2FA em **A minha conta**.
+3. Para juntar alguém: **Utilizadores → Convidar pessoa**. A pessoa cria a conta e o administrador aprova-a e escolhe o papel.
 
 | Papel | O que pode fazer |
 |---|---|
-| Administrador | Tudo: caixa, definições, utilizadores, anular pagamentos, cancelar empréstimos |
-| Agente | Clientes, empréstimos, pagamentos e avisos |
+| Administrador | Tudo: aprovar pedidos, caixa, definições, utilizadores, anular pagamentos, auditoria |
+| Agente | Clientes, documentos, pedidos e análise, desembolsos aprovados, pagamentos, avisos |
 | Consulta | Só ver |
+
+---
+
+## Como as regras de segurança funcionam
+
+Todas as regras estão **na base de dados**, por isso ninguém as contorna, nem com o código do site alterado:
+
+- Sem conta aprovada, ou sem o código 2FA quando este está activo, não se lê nada.
+- Um agente não aprova pedidos nem cria empréstimos sem pedido aprovado.
+- Com os **quatro olhos** ligados, quem faz o pedido não o pode aprovar.
+- Cliente **bloqueado** ou acima do **limite** não é aprovado.
+- Os pagamentos não podem:
+  - ter data futura;
+  - ter data anterior ao desembolso;
+  - ultrapassar o que falta pagar;
+  - entrar num empréstimo cancelado.
+- Pagamentos, avisos e registos **não se apagam nem alteram**. Os pagamentos anulam-se com motivo e autor.
+- Ninguém muda o próprio papel. Nunca se fica sem nenhum administrador.
+- Cada alteração fica na **auditoria**, com o antes e o depois, e só os administradores a lêem.
+- Os documentos ficam numa pasta **privada** e abrem com links que expiram em minutos.
+- O site recusa arrancar se tiver a chave secreta e usa *Content Security Policy*. A biblioteca do Supabase vai incluída no próprio site.
 
 ---
 
 ## Email automático aos clientes (opcional)
 
-Todas as manhãs, às 07:37, o servidor envia:
-- um **lembrete** X dias antes do vencimento (X = "avisar com antecedência" nas Definições) e no próprio dia;
-- um **aviso de atraso** no 1.º dia depois da tolerância e, depois disso, de 7 em 7 dias.
+Todas as manhãs, às 07:37, o sistema envia emails aos clientes:
+- um **lembrete** X dias antes do vencimento e no próprio dia;
+- um **aviso de atraso** no 1.º dia depois da tolerância e, a seguir, de 7 em 7 dias.
 
-Só recebe quem tem email registado e "Aceita receber avisos automáticos" marcado. Os envios ficam no histórico de Alertas e nunca saem duas vezes no mesmo dia.
+Só recebem os clientes com email registado e com "Aceita avisos automáticos" marcado.
 
-### a) Brevo (envio de emails, 300 por dia no plano gratuito)
-1. Crie conta em [brevo.com](https://www.brevo.com).
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: o email que vai aparecer como remetente. Confirme-o.
-3. **SMTP & API → API Keys → Generate a new API key**. Copie a chave.
+1. **Brevo** ([brevo.com](https://www.brevo.com), 300 emails/dia grátis): confirme um remetente e crie uma API key. O ideal é ter um domínio próprio autenticado.
+2. **Edge Functions → Deploy a new function → Via Editor**: dê-lhe o nome `avisos-diarios`, cole o `supabase/functions/avisos-diarios/index.ts` e faça **Deploy**. Depois **desligue "Verify JWT"**, porque a função faz a sua própria verificação.
+3. **Edge Functions → Secrets**:
 
-> Para os emails não irem parar ao spam, o ideal é um domínio próprio (ex.: `avisos@seunegocio.co.mz`), autenticado no Brevo em *Domains*.
+   | Segredo | Valor |
+   |---|---|
+   | `BREVO_API_KEY` | a API key do Brevo |
+   | `BREVO_REMETENTE` | o email remetente confirmado no Brevo |
+   | `AVISOS_SEGREDO` | um texto secreto à sua escolha |
+   | `SERVICE_KEY` | só se a função disser que falta: uma Secret key nova |
 
-### b) Instalar a função de envio
-**Edge Functions → Deploy a new function → Via Editor**. Nome: `avisos-diarios`. Apague o exemplo, cole o conteúdo de `supabase/functions/avisos-diarios/index.ts` e carregue em **Deploy**. Depois, nos detalhes da função, **desligue "Verify JWT"** (a função verifica sozinha quem a chama).
+4. Em `supabase/agendar_emails.sql`, substitua os três `<<< >>>` e execute o ficheiro no SQL Editor.
+5. No site, ligue o envio em **Definições** e teste com **Ver os envios de hoje** e **Enviar agora**.
 
-(Com a Supabase CLI: `supabase functions deploy avisos-diarios`.)
-
-### c) Segredos da função
-**Edge Functions → Secrets → Add new secret**:
-
-| Nome | Valor |
-|---|---|
-| `BREVO_API_KEY` | a chave do Brevo |
-| `BREVO_REMETENTE` | o email remetente confirmado no Brevo |
-| `SERVICE_KEY` | só se a função se queixar de falta de chave: uma *Secret key* nova criada em Project Settings → API Keys |
-| `AVISOS_SEGREDO` | um texto secreto à sua escolha (ex.: 30 letras e números ao acaso) |
-
-### d) Agendar
-Abra `supabase/agendar_emails.sql`, substitua os três valores marcados com `<<< >>>` (ID do projecto, publishable key e `AVISOS_SEGREDO`) e execute-o no **SQL Editor**.
-
-### e) Ligar e testar
-No site: **Definições → Enviar emails automáticos aos clientes todos os dias → Guardar**. Depois use **Ver os envios de hoje** para ver a lista sem enviar nada, e **Enviar agora** para testar. Para um teste real, crie um cliente com o seu próprio email e um empréstimo com uma prestação a vencer hoje.
-
-### WhatsApp e SMS automáticos
-Hoje, o envio por WhatsApp e SMS é feito com um clique na página **Alertas**. O modo **Avisar em sequência** passa por todos os clientes do dia. O Brevo também envia SMS e WhatsApp (WhatsApp Business, pago por mensagem). Quando tiver isso activo, a mesma função diária pode passar a usá-los.
+WhatsApp e SMS são enviados com um clique em **Alertas**. O modo **Avisar em sequência** passa por todos os clientes do dia.
 
 ---
 
 ## Cuidados
 
-- **Cópias de segurança:** o plano gratuito do Supabase **não faz cópias automáticas**. Use **Definições → Copiar todos os dados** uma vez por semana e guarde o texto num local seguro. O plano Pro faz cópias diárias.
-- **Projecto em pausa:** no plano gratuito, um projecto sem actividade durante 1 semana é pausado. Pode reactivá-lo no painel do Supabase.
-- **Emails de confirmação e recuperação:** o serviço de email incluído no Supabase tem um limite baixo por hora. Para uso diário, configure o SMTP do Brevo em **Authentication → Emails → SMTP Settings** (smtp-relay.brevo.com, porta 587, com o login SMTP do Brevo).
-- **Regulação:** a actividade de microcrédito em Moçambique é regulada pelo Banco de Moçambique. Confirme os requisitos de registo ou licenciamento antes de operar.
+- **Cópias de segurança:** o plano gratuito do Supabase não faz cópias automáticas. Use **Definições → Descarregar cópia completa** todas as semanas, ou passe para o plano Pro (cópias diárias).
+- **Pausa no plano gratuito:** um projecto parado 7 dias é pausado. Reactiva-se no painel do Supabase.
+- **Emails de login e recuperação:** para uso diário, configure o SMTP do Brevo em **Authentication → Emails → SMTP Settings**.
+- **Regulação:** a actividade de microcrédito em Moçambique é regulada pelo Banco de Moçambique. Confirme os requisitos de registo ou licenciamento.

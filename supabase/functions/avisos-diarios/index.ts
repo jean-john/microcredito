@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     const jaEnviado = new Set(enviadosHoje.map((n: any) => `${n.emprestimo_id}|${n.k}|${n.tipo}`));
     const cliById = new Map(clientes.map((c: any) => [c.id, c]));
     const pagoPor = new Map<string, number>();
-    pays.forEach((p: any) => pagoPor.set(p.emprestimo_id, r2((pagoPor.get(p.emprestimo_id) || 0) + +p.valor)));
+    pays.filter((p: any) => !p.anulado).forEach((p: any) => pagoPor.set(p.emprestimo_id, r2((pagoPor.get(p.emprestimo_id) || 0) + +p.valor)));
 
     const av = +cfg.aviso || 0, car = +cfg.carencia || 0, lista: any[] = [];
     for (const l of loans as Loan[]) {
