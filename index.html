@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gestão de Microcrédito</title>
+<title>JJ Microcrédito</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121212">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -22,7 +26,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotes
 button,input,select,textarea{font:inherit;color:inherit}
 .shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
 .side{border-right:1px solid var(--ln);padding:22px 14px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh}
-.brand{font-weight:700;font-size:19px;line-height:1.2;padding:0 10px}.brand small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;line-height:1.2;padding:0 10px}.brand .sym{width:36px;height:36px;flex:none}.brand small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
 nav.menu{display:flex;flex-direction:column;gap:2px}
 nav.menu a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:6px;color:var(--ink);text-decoration:none;font-weight:500;min-height:42px;white-space:nowrap}
 nav.menu a:hover{background:var(--pl)}
@@ -38,7 +42,7 @@ nav.menu a.on{background:var(--ac);color:#121212;font-weight:700}
 .gbox h1{font-size:28px;margin-bottom:4px}.gbox form{display:grid;gap:12px;margin-top:18px}.gbox label{font-size:13.5px;font-weight:600;display:block;margin-bottom:4px}
 .gbox .btn{width:100%}.glinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14.5px}
 .glinks a{color:var(--ink);text-underline-offset:3px;cursor:pointer}.gmsg{font-size:14.5px;margin:12px 0 0;padding:10px 12px;border-radius:6px;background:var(--pl)}.gmsg.e{color:var(--red)}
-.gbar{height:6px;background:var(--ac);border-radius:3px;width:64px;margin-bottom:22px}
+.glogo{display:flex;align-items:center;gap:12px;margin-bottom:26px;line-height:1}.glogo .sym{width:52px;height:52px;flex:none}.glogo b{display:block;font-size:24px;font-weight:800;letter-spacing:-.02em}.glogo span{font-size:15px;font-weight:500}
 main{padding:clamp(20px,3vw,40px) max(3vw,16px) 64px;max-width:1240px;width:100%}
 h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
 h2{font-size:20px;margin:0 0 12px}
@@ -105,10 +109,10 @@ nav.menu{flex-direction:row;overflow-x:auto;gap:4px;margin:0 -12px;padding:0 12p
 </style>
 </head>
 <body>
-<div id="gate" class="gate"><div class="gbox"><div class="gbar"></div><div id="gate-body"><p class="mut">A carregar…</p></div></div></div>
+<div id="gate" class="gate"><div class="gbox"><div class="glogo"><svg viewBox="0 0 120 120" aria-hidden="true" class="sym"><path d="M46 46V80a17 17 0 0 1-34 0" fill="none" stroke="currentColor" stroke-width="16"/><path d="M96 14V80a17 17 0 0 1-34 0" fill="none" stroke="currentColor" stroke-width="16"/><circle cx="46" cy="22" r="10" fill="#ffe600" stroke="currentColor" stroke-width="3"/></svg><div><b>JJ</b><span>Microcrédito</span></div></div><div id="gate-body"><p class="mut">A carregar…</p></div></div></div>
 <div id="app" class="shell" hidden>
 <aside class="side">
-<div class="brand" id="brand">Microcrédito<small>Gestão da carteira</small></div>
+<div class="brand"><svg viewBox="0 0 120 120" aria-hidden="true" class="sym"><path d="M46 46V80a17 17 0 0 1-34 0" fill="none" stroke="currentColor" stroke-width="16"/><path d="M96 14V80a17 17 0 0 1-34 0" fill="none" stroke="currentColor" stroke-width="16"/><circle cx="46" cy="22" r="10" fill="#ffe600" stroke="currentColor" stroke-width="3"/></svg><div id="brand">JJ Microcrédito<small>Gestão da carteira</small></div></div>
 <nav class="menu" id="menu"></nav>
 <div class="who"><div id="me"></div><div id="sync">A ligar…</div><button class="btn g s" data-act="sair">Sair</button></div>
 </aside>
@@ -147,7 +151,7 @@ const MET={flat:'Juro fixo (sobre o valor inicial)',decrescente:'Juro decrescent
 const EST={emdia:'Em dia',atraso:'Em atraso',liquidado:'Liquidado',cancelado:'Cancelado'};
 
 /* ---------- definições por defeito ---------- */
-function blank(){return{cfg:{nome:'Microcrédito',moeda:'MT',taxa:10,metodo:'flat',freq:'mensal',n:6,proc:2,multa:5,carencia:3,aviso:3,
+function blank(){return{cfg:{nome:'JJ Microcrédito',moeda:'MT',taxa:10,metodo:'flat',freq:'mensal',n:6,proc:2,multa:5,carencia:3,aviso:3,
  tLemb:'Olá {nome}, lembramos que a prestação {inst} do empréstimo {num}, no valor de {valor}, vence a {data}. Obrigado. — {inst_nome}',
  tPag:'Olá {nome}, recebemos {valor} referente ao empréstimo {num} (recibo {recibo}). Saldo em dívida: {saldo}. Obrigado pela confiança! — {inst_nome}',
  tNovo:'Olá {nome}, o seu empréstimo {num} de {montante} foi aprovado. Prestação: {valor} ({freq}), a primeira a {data} e a última a {fim}. Total a devolver: {total}. — {inst_nome}',autoEmail:false,
@@ -241,7 +245,7 @@ function softRender(){if(QUEUE||$('#app').hidden)return;const a=document.activeE
 function screen(n){$('#gate').hidden=n==='app';$('#app').hidden=n!=='app'}
 function gate(html){screen('gate');$('#gate-body').innerHTML=html;const f=$('#gate-body input');if(f)f.focus()}
 const gmsg=(t,err)=>{const m=$('#gmsg');if(m){m.textContent=t;m.className='gmsg'+(err?' e':'');m.hidden=!t}};
-const gtitle=()=>`<h1>${esc(db.cfg.nome&&db.cfg.nome!=='Microcrédito'?db.cfg.nome:'Microcrédito')}</h1>`;
+const gtitle=()=>`<h1>Entrar</h1>`;
 function showAuth(mode){mode=mode||'entrar';
  const T={
   entrar:`${gtitle()}<p class="mut" style="margin:0">Entre com a sua conta.</p><form data-g="entrar"><div><label for="ge">Email</label><input id="ge" name="email" type="email" autocomplete="username" required></div><div><label for="gp">Palavra-passe</label><input id="gp" name="pass" type="password" autocomplete="current-password" required></div><button class="btn">Entrar</button></form><p id="gmsg" class="gmsg" hidden></p><div class="glinks"><a data-g="criar">Criar conta</a><a data-g="recuperar">Esqueci-me da palavra-passe</a></div>`,

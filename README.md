@@ -1,4 +1,4 @@
-# Gestão de Microcrédito
+# JJ Microcrédito — sistema de gestão
 
 Sistema web para gerir um microcrédito: clientes, empréstimos, prestações, pagamentos e recibos, alertas de vencimento e atraso, avisos aos clientes por WhatsApp, SMS e email, projecções, caixa, utilizadores com papéis e registo de actividade.
 
