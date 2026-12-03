@@ -5,14 +5,16 @@
 //   BREVO_API_KEY     chave da API do Brevo (brevo.com → SMTP & API → API keys)
 //   BREVO_REMETENTE   email remetente verificado no Brevo (ex.: microcredito@gmail.com)
 //   AVISOS_SEGREDO    texto secreto à sua escolha, usado pelo agendamento diário
-// SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem automaticamente.
+// SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY já existem automaticamente. Se o projecto só tiver as
+// chaves novas (sb_secret_...), crie também o segredo SERVICE_KEY com uma chave secreta.
+// Ao instalar, DESLIGUE a opção "Verify JWT": a função faz a sua própria verificação.
 //
 // Chamadas aceites:
 //   - agendamento diário, com o cabeçalho  x-segredo: <AVISOS_SEGREDO>
 //   - um administrador com sessão iniciada (botões em Definições do sistema)
 //   Corpo opcional: {"simular": true} → devolve a lista sem enviar nada.
 
-import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+import { createClient } from "npm:@supabase/supabase-js@2.119.1";
 
 const MES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -66,7 +68,7 @@ async function all(sb: any, table: string, filter?: [string, string]) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return json({ ok: true });
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, (Deno.env.get("SERVICE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!, { auth: { persistSession: false } });
 
   // --- quem está a chamar ---
   const segredo = Deno.env.get("AVISOS_SEGREDO");

@@ -27,10 +27,10 @@ supabase/agendar_emails.sql                  agendamento diário (07:37 Maputo)
 2. Cole todo o conteúdo de `supabase/schema.sql` e carregue em **Run**. Deve aparecer "Success".
 
 ### 3. Ligar o site ao Supabase
-1. No Supabase: **Project Settings → API** (ou o botão **Connect**). Copie o **Project URL** e a **anon public key**.
+1. No Supabase: **Project Settings → API** (ou o botão **Connect**). Copie o **Project URL** e a **Publishable key** (`sb_publishable_…`; em projectos antigos, a *anon public key*). **Nunca use nem partilhe a Secret key (`sb_secret_…`).**
 2. Edite `config.js` aqui no GitHub (ícone do lápis), cole os dois valores e faça **Commit**.
 
-> A *anon key* pode ser pública. Quem não tiver conta aprovada não consegue ler nem alterar nada: as regras estão na base de dados.
+> A *publishable key* pode ser pública. Quem não tiver conta aprovada não consegue ler nem alterar nada: as regras estão na base de dados.
 
 ### 4. Publicar no GitHub Pages
 1. No repositório: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, ramo `main`, pasta `/ (root)`. Guarde.
@@ -73,7 +73,7 @@ Só recebe quem tem email registado e "Aceita receber avisos automáticos" marca
 > Para os emails não irem parar ao spam, o ideal é um domínio próprio (ex.: `avisos@seunegocio.co.mz`), autenticado no Brevo em *Domains*.
 
 ### b) Instalar a função de envio
-**Edge Functions → Deploy a new function → Via Editor**. Nome: `avisos-diarios`. Apague o exemplo, cole o conteúdo de `supabase/functions/avisos-diarios/index.ts` e carregue em **Deploy**.
+**Edge Functions → Deploy a new function → Via Editor**. Nome: `avisos-diarios`. Apague o exemplo, cole o conteúdo de `supabase/functions/avisos-diarios/index.ts` e carregue em **Deploy**. Depois, nos detalhes da função, **desligue "Verify JWT"** (a função verifica sozinha quem a chama).
 
 (Com a Supabase CLI: `supabase functions deploy avisos-diarios`.)
 
@@ -84,10 +84,11 @@ Só recebe quem tem email registado e "Aceita receber avisos automáticos" marca
 |---|---|
 | `BREVO_API_KEY` | a chave do Brevo |
 | `BREVO_REMETENTE` | o email remetente confirmado no Brevo |
+| `SERVICE_KEY` | só se a função se queixar de falta de chave: uma *Secret key* nova criada em Project Settings → API Keys |
 | `AVISOS_SEGREDO` | um texto secreto à sua escolha (ex.: 30 letras e números ao acaso) |
 
 ### d) Agendar
-Abra `supabase/agendar_emails.sql`, substitua os três valores marcados com `<<< >>>` (ID do projecto, anon key e `AVISOS_SEGREDO`) e execute-o no **SQL Editor**.
+Abra `supabase/agendar_emails.sql`, substitua os três valores marcados com `<<< >>>` (ID do projecto, publishable key e `AVISOS_SEGREDO`) e execute-o no **SQL Editor**.
 
 ### e) Ligar e testar
 No site: **Definições → Enviar emails automáticos aos clientes todos os dias → Guardar**. Depois use **Ver os envios de hoje** para ver a lista sem enviar nada, e **Enviar agora** para testar. Para um teste real, crie um cliente com o seu próprio email e um empréstimo com uma prestação a vencer hoje.

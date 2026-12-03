@@ -16,7 +16,7 @@ select cron.schedule(
     url     := 'https://<<<ID_DO_PROJECTO>>>.supabase.co/functions/v1/avisos-diarios',
     headers := jsonb_build_object(
                  'Content-Type',  'application/json',
-                 'Authorization', 'Bearer <<<ANON_PUBLIC_KEY>>>',
+                 'apikey',        '<<<PUBLISHABLE_KEY>>>',
                  'x-segredo',     '<<<AVISOS_SEGREDO>>>'),
     body    := '{}'::jsonb,
     timeout_milliseconds := 60000

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.1/dist/umd/supabase.js"></script>
 <style id="own-style">
 /* VOICE: calmo, administrativo, de confiança — um livro de contas bem arrumado
    IDEA: o caderno de registo do agente de crédito, passado a limpo
@@ -185,7 +185,7 @@ function caixaSaldo(){let s=0;db.caixa.forEach(k=>s+=k.tipo==='capital'?+k.valor
 /* ---------- ligação ao Supabase ---------- */
 const CONF=window.MC_CONFIG||{};
 const INIT_HASH=location.hash;
-const sb=(window.supabase&&CONF.supabaseUrl&&CONF.supabaseAnonKey&&!/COLE_AQUI/.test(CONF.supabaseUrl+CONF.supabaseAnonKey))?window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseAnonKey):null;
+const sb=(window.supabase&&CONF.supabaseUrl&&CONF.supabaseAnonKey&&!/COLE_AQUI/.test(CONF.supabaseUrl+CONF.supabaseAnonKey)&&!/^sb_secret_|service_role/.test(CONF.supabaseAnonKey))?window.supabase.createClient(CONF.supabaseUrl,CONF.supabaseAnonKey):null;
 // chave na app → [tabela, nomes de campos diferentes, campos numéricos]
 const TB={clientes:['clientes',{},[]],loans:['emprestimos',{clienteId:'cliente_id'},['valor','taxa','proc','n']],pays:['pagamentos',{loanId:'emprestimo_id'},['valor','multa']],caixa:['caixa',{desc:'descr'},['valor']],notif:['notificacoes',{c:'cliente_id',l:'emprestimo_id'},['k']],log:['logs',{a:'acao'},[]],users:['perfis',{},[]]};
 const KEY=Object.fromEntries(Object.entries(TB).map(([k,v])=>[v[0],k]));
@@ -255,7 +255,7 @@ function showAuth(mode){mode=mode||'entrar';
  gate(T[mode])}
 function showPending(email){screen('gate');if(RT){sb.removeChannel(RT);RT=null}
  gate(`<h1>Conta por aprovar</h1><p>A conta <b>${esc(email||'')}</b> foi criada e aguarda aprovação de um administrador.</p><p class="mut">Peça a um administrador para a aprovar em Utilizadores. Depois carregue em “Verificar de novo”.</p><div class="acts"><button class="btn" data-g="verificar">Verificar de novo</button><button class="btn g" data-g="sair">Sair</button></div>`)}
-function showSetup(){gate(`<h1>Falta ligar a base de dados</h1><p>Abra o ficheiro <b>config.js</b> e cole o <b>Project URL</b> e a <b>anon public key</b> do seu projecto Supabase (Settings → API). O guia completo está no README.</p>`)}
+function showSetup(){if(/^sb_secret_/.test(CONF.supabaseAnonKey||''))return gate(`<h1>Chave errada</h1><p class="red">O config.js tem a chave <b>secreta</b> (sb_secret_…). Retire-a já, troque-a no Supabase e use a <b>publishable key</b> (sb_publishable_…).</p>`);gate(`<h1>Falta ligar a base de dados</h1><p>Abra o ficheiro <b>config.js</b> e cole o <b>Project URL</b> e a <b>anon public key</b> do seu projecto Supabase (Settings → API). O guia completo está no README.</p>`)}
 async function enter(user){
  gate('<p class="mut">A abrir o sistema…</p>');
  const {data:p,error}=await sb.from('perfis').select('*').eq('id',user.id).maybeSingle();
