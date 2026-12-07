@@ -54,6 +54,8 @@ const clsTag=c=>{const s=score(c);return `<span class="tag ${s.cls}" title="${es
 function riscoPedido(p){const c=cli(p.clienteId),s=score(c),cfg=db.cfg,flags=[];
  const sim=sched({...p,inicio:TODAY}),prest=sim[0]?sim[0].total:0,pm=prestMensal(prest,p.freq);
  if(c.bloqueado)flags.push(['red','Cliente bloqueado'+(c.motivoBloqueio?': '+c.motivoBloqueio:'')]);
+ if(c.kycEstado!=='verificado')flags.push([cfg.exigirKyc?'red':'amb','KYC '+((typeof KYCE!=='undefined'&&KYCE[c.kycEstado||'incompleto'])||'incompleto').toLowerCase()]);else flags.push(['ok','KYC verificado']);
+ if(c.grupoId&&typeof grupoRisco==='function'){const g=grupoRisco(c.grupoId),gn=(grupoOf(c.grupoId)||{}).nome||'';if(g.bloq)flags.push(['red',`Grupo ${gn}: ${g.late.length} membro(s) em atraso — novo ciclo bloqueado`]);else flags.push(['ok',`Grupo ${gn}: todos os membros em dia`])}
  if(s.cls==='D')flags.push(['red',`Histórico de alto risco (atraso máximo de ${s.maxLate} dias)`]);
  else if(s.cls==='C')flags.push(['amb',`Já teve atrasos de ${s.maxLate} dias`]);
  if(s.atrasoAgora>0)flags.push(['red',`Tem prestações em atraso agora (${s.atrasoAgora} dias)`]);

@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- navegação ---------- */
-const NAV=[['painel','Painel'],['pedidos','Pedidos'],['clientes','Clientes'],['emprestimos','Empréstimos'],['pagamentos','Pagamentos'],['alertas','Alertas'],['relatorios','Relatórios'],['caixa','Caixa']];
-const MORE=[['projeccoes','Projecções'],['utilizadores','Utilizadores'],['auditoria','Auditoria','admin'],['definicoes','Definições']];
+const NAV=[['painel','Painel'],['pedidos','Pedidos'],['validacoes','Validações'],['clientes','Clientes'],['emprestimos','Empréstimos'],['pagamentos','Pagamentos'],['alertas','Alertas'],['relatorios','Relatórios']];
+const MORE=[['caixa','Caixa'],['grupos','Grupos solidários'],['projeccoes','Projecções'],['utilizadores','Utilizadores'],['auditoria','Auditoria','admin'],['definicoes','Definições']];
 const ALLR=[...NAV,...MORE,['conta','A minha conta']];
 const route=()=>{const h=location.hash.slice(1).split('/')[0];const r=ALLR.find(x=>x[0]===h);if(!r)return'painel';if(r[2]==='admin'&&!can('admin'))return'painel';return h};
 let F={cli:'',cliF:'todos',emp:'',empF:'todos',pag:'',pagM:'',pagAn:false,ped:'',pedF:'pendente',rel:'mensal',relM:'',aud:'',audT:''};
@@ -9,7 +9,7 @@ let F={cli:'',cliF:'todos',emp:'',empF:'todos',pag:'',pagM:'',pagAn:false,ped:''
 function render(){if(!ME)return;MSGS=[];
  const r=route(),al=alertas(),nA=al.filter(a=>a.t!=='breve').length,nP=db.peds.filter(p=>p.estado==='pendente').length,nAp=db.peds.filter(p=>p.estado==='aprovado').length;
  $('#brandname').innerHTML=esc(db.cfg.nome.replace(/^JJ\s*/,''))||'Microcrédito';
- const badge=k=>k==='alertas'&&nA?`<span class="bdg">${nA}</span>`:k==='pedidos'&&(nP+nAp)?`<span class="bdg y">${nP+nAp}</span>`:'';
+ const nV=pendValid().total;const badge=k=>k==='validacoes'&&nV?`<span class="bdg y">${nV}</span>`:k==='alertas'&&nA?`<span class="bdg">${nA}</span>`:k==='pedidos'&&(nP+nAp)?`<span class="bdg y">${nP+nAp}</span>`:'';
  const moreOn=MORE.some(m=>m[0]===r);
  $('#nav').innerHTML=NAV.map(([k,l])=>`<a href="#${k}" class="${k===r?'on':''}" ${k===r?'aria-current="page"':''}>${l}${badge(k)}</a>`).join('')+
   `<button class="more ${moreOn?'on':''}" data-act="menuMais" aria-haspopup="true" style="${moreOn?'color:var(--ink)':''}">${moreOn?esc(MORE.find(m=>m[0]===r)[1]):'Mais'} ▾</button>`;

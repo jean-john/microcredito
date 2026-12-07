@@ -1,12 +1,13 @@
 "use strict";
 /* ---------- definições por defeito ---------- */
 function blank(){return{cfg:{nome:'JJ Microcrédito',moeda:'MT',taxa:10,metodo:'flat',freq:'mensal',n:6,proc:2,multa:5,carencia:3,aviso:3,
- esforcoMax:35,quatroOlhos:false,sessaoMin:30,autoEmail:false,
+ esforcoMax:35,quatroOlhos:false,sessaoMin:30,autoEmail:false,exigirKyc:true,exigirContrato:true,
+ instNuit:'',instMorada:'',instRep:'',foro:'Maputo',provisoes:[0,5,25,50,75,100],
  tLemb:'Olá {nome}, lembramos que a prestação {inst} do empréstimo {num}, no valor de {valor}, vence a {data}. Obrigado. — {inst_nome}',
  tAtr:'Olá {nome}, a prestação {inst} do empréstimo {num} venceu a {data} e está em atraso há {dias} dias. Valor em falta: {valor}. Por favor regularize o pagamento. — {inst_nome}',
  tPag:'Olá {nome}, recebemos {valor} referente ao empréstimo {num} (recibo {recibo}). Saldo em dívida: {saldo}. Obrigado pela confiança! — {inst_nome}',
  tNovo:'Olá {nome}, o seu empréstimo {num} de {montante} foi aprovado. Prestação: {valor} ({freq}), a primeira a {data} e a última a {fim}. Total a devolver: {total}. — {inst_nome}'}}}
-const KEYS=['users','clientes','peds','loans','pays','caixa','notif','docs','log'];
+const KEYS=['users','clientes','peds','loans','pays','caixa','notif','docs','log','comps','grupos'];
 let db=blank();KEYS.forEach(k=>db[k]=[]);
 
 /* ---------- ligação ao Supabase ---------- */
@@ -25,9 +26,11 @@ const TB={
  notif:['notificacoes',{c:'cliente_id',l:'emprestimo_id'},['k']],
  docs:['documentos',{},['tamanho']],
  log:['logs',{a:'acao'},[]],
- users:['perfis',{},[]]};
+ users:['perfis',{},[]],
+ comps:['comprovativos',{},['valor']],
+ grupos:['grupos',{},[]]};
 const KEY=Object.fromEntries(Object.entries(TB).map(([k,v])=>[v[0],k]));
-const TS=['t','criado','decididoEm','anuladoEm'];
+const TS=['t','criado','decididoEm','anuladoEm','kycEm','validadoEm','contratoEmitido'];
 const lt=x=>{if(!x)return'';const s=String(x);if(!s.includes('T')&&!s.includes(' '))return s;const d=new Date(s);return isNaN(d)?s.slice(0,16):iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 function fromRow(k,r){const back=Object.fromEntries(Object.entries(TB[k][1]).map(([a,c])=>[c,a])),o={};
  for(const c in r)o[back[c]||camel(c)]=r[c];
@@ -39,7 +42,7 @@ async function fetchAll(table,order,asc,limit){let out=[],from=0;const step=1000
  for(;;){const {data,error}=await sb.from(table).select('*').order(order,{ascending:asc}).range(from,from+step-1);if(error)throw error;out=out.concat(data);if(data.length<step||(limit&&out.length>=limit))break;from+=step}
  return limit?out.slice(0,limit):out}
 async function loadAll(){
- const spec={clientes:['nome',true],peds:['criado',false],loans:['inicio',true],pays:['data',true],caixa:['data',true],notif:['t',false,2000],docs:['criado',false],log:['t',false,400],users:['criado',true]};
+ const spec={clientes:['nome',true],peds:['criado',false],loans:['inicio',true],pays:['data',true],caixa:['data',true],notif:['t',false,2000],docs:['criado',false],log:['t',false,400],users:['criado',true],comps:['criado',false],grupos:['nome',true]};
  const ks=Object.keys(spec),res=await Promise.all(ks.map(k=>fetchAll(TB[k][0],spec[k][0],spec[k][1],spec[k][2])));
  ks.forEach((k,i)=>db[k]=res[i].map(r=>fromRow(k,r)));
  const {data:c,error}=await sb.from('config').select('dados').eq('id',1).maybeSingle();if(error)throw error;

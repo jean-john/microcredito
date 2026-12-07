@@ -1,4 +1,4 @@
-# JJ Microcrédito — sistema de gestão (versão 2)
+# JJ Microcrédito — sistema de gestão (versão 3)
 
 Sistema web para gerir um microcrédito de ponta a ponta:
 
@@ -9,6 +9,15 @@ Sistema web para gerir um microcrédito de ponta a ponta:
 - **Relatórios**: mensal (resultados, PAR30, carteira), por pessoa, extractos de cliente em PDF, exportação para Excel
 - **Segurança**: login com aprovação de contas, papéis, **verificação em dois passos (2FA)**, sessão que expira, confirmação da palavra-passe em acções críticas, **auditoria** completa de todas as alterações, validações na própria base de dados
 - **Caixa**, **projecções**, tempo real entre utilizadores e aviso quando a ligação à internet falha
+- **Novo na versão 3:**
+  - **KYC** com verificações automáticas: formato do BI e do NUIT, validade, maioridade, telefone moçambicano, duplicados, documentos e referência comunitária.
+  - **Validações**: documentos, comprovativos, KYC e contratos são validados por uma pessoa diferente de quem os carregou, ou devolvidos com o motivo.
+  - **Contrato** gerado automaticamente. O assinado é carregado e validado antes do desembolso.
+  - **Desembolso** por M-Pesa, e-Mola, mKesh ou banco, com destino e referência.
+  - **Comprovativos de pagamento** com verificação automática: referência única, valor dentro da dívida, datas, número de origem e imagem.
+  - **Recibo festivo** com progresso, marcos e pagamentos a tempo seguidos, e uma imagem para partilhar por WhatsApp.
+  - **Grupos solidários** com bloqueio do novo ciclo se um membro estiver em atraso.
+  - **Provisões por antiguidade do atraso (PAR)** e **fecho do dia** por método e por pessoa, para conciliar com os extractos.
 
 | Parte | Tecnologia |
 |---|---|
@@ -27,7 +36,7 @@ supabase/agendar_emails.sql          agendamento diário (07:37 Maputo)
 
 ---
 
-## Actualizar da versão 1 para a 2 (quem já tem o sistema a funcionar)
+## Actualizar para a versão mais recente (quem já tem o sistema a funcionar)
 
 1. **Supabase → SQL Editor → New query** → cole todo o `supabase/schema.sql` → **Run**. Os dados mantêm-se; o script acrescenta o que falta.
 2. Abra o site e recarregue a página (no telemóvel, feche e volte a abrir).
@@ -35,6 +44,8 @@ supabase/agendar_emails.sql          agendamento diário (07:37 Maputo)
 4. Em **Definições → Risco e segurança**, reveja a taxa de esforço máxima, o tempo de sessão e a regra dos quatro olhos.
 
 A partir da versão 2, os empréstimos novos nascem de um **pedido aprovado**. Os agentes fazem pedidos e os administradores aprovam.
+
+A partir da versão 3, um pedido só é aprovado com o **KYC verificado**, e só é desembolsado com o **contrato assinado validado**. Ambas as regras podem ser desligadas em Definições. Os clientes que já existiam começam com KYC "incompleto": complete os dados, carregue a foto do BI e a foto do cliente, valide-as e verifique o KYC.
 
 ---
 
@@ -81,6 +92,9 @@ Todas as regras estão **na base de dados**, por isso ninguém as contorna, nem 
 - Ninguém muda o próprio papel. Nunca se fica sem nenhum administrador.
 - Cada alteração fica na **auditoria**, com o antes e o depois, e só os administradores a lêem.
 - Os documentos ficam numa pasta **privada** e abrem com links que expiram em minutos.
+- Documentos, comprovativos e KYC só mudam de estado pelas funções de validação. Quem carregou não valida (excepto administradores).
+- Se o BI, o NUIT, o nome ou a data de nascimento mudarem, o KYC volta a "por verificar".
+- Cada referência de transacção só pode ser usada uma vez. Pagamentos por carteira móvel ou banco exigem referência.
 - O site recusa arrancar se tiver a chave secreta e usa *Content Security Policy*. A biblioteca do Supabase vai incluída no próprio site.
 
 ---
